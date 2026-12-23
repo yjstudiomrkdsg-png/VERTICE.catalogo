@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Carga | VÉRTICE</title>
+  <meta name="theme-color" content="#1700AC" />
+  <link rel="icon" type="image/png" href="img/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <img src="img/logo.png" alt="VÉRTICE" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">VÉRTICE</span>
+          <span class="brand-sub">Panel de productos</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm">Ver catálogo</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    <div class="admin-banner">
+      <div>
+        <strong>¿Cómo funciona en GitHub Pages?</strong>
+        <p>
+          Como GitHub Pages no usa base de datos, aquí puedes agregar o editar tus prendas visualmente con vista previa en vivo. Al terminar, descarga <code>productos.js</code> (y <code>config.js</code> si cambiaste datos) y súbelo a tu repositorio en GitHub.
+        </p>
+      </div>
+      <div class="admin-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="exportProductsTopBtn">Descargar productos.js</button>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="productos" role="tab" aria-selected="true">Productos</button>
+      <button type="button" class="admin-tab" data-tab="config" role="tab" aria-selected="false">Datos de la tienda</button>
+      <button type="button" class="admin-tab" data-tab="guia" role="tab" aria-selected="false">Cómo publicar en GitHub</button>
+    </div>
+
+    <!-- TAB 1: PRODUCTOS -->
+    <section id="tab-productos" class="admin-tab-panel">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Total prendas</span>
+          <strong id="statTotal">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Disponibles</span>
+          <strong id="statAvailable">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Agotadas</span>
+          <strong id="statSoldOut">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Categorías</span>
+          <strong id="statCategories">0</strong>
+        </div>
+      </div>
+
+      <div class="admin-workspace">
+        <!-- Formulario -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 id="formHeading">Agregar nueva prenda</h2>
+            <button type="button" class="btn-link" id="resetFormBtn" hidden>Cancelar edición</button>
+          </div>
+
+          <form id="productForm" novalidate>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="pNombre">Nombre de la franela *</label>
+                <input type="text" id="pNombre" placeholder="Ej: Feid · Ferxxo Vol. 1" required />
+              </div>
+              <div class="form-field">
+                <label for="pCategoria">Artista / Categoría *</label>
+                <input type="text" id="pCategoria" list="categorySuggestions" placeholder="Ej: Feid" required />
+                <datalist id="categorySuggestions"></datalist>
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-field">
+                <label for="pPrecio">Precio (USD) *</label>
+                <input type="number" id="pPrecio" step="0.01" min="0" placeholder="15" required />
+              </div>
+              <div class="form-field">
+                <label for="pPrecioAnt">Precio antes (opc.)</label>
+                <input type="number" id="pPrecioAnt" step="0.01" min="0" placeholder="20" />
+              </div>
+              <div class="form-field">
+                <label for="pEtiqueta">Etiqueta</label>
+                <select id="pEtiqueta">
+                  <option value="">Ninguna</option>
+                  <option value="Nuevo">Nuevo</option>
+                  <option value="Oferta">Oferta</option>
+                  <option value="Top Ventas">Top Ventas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="pImagen">Ruta de la foto principal *</label>
+              <input type="text" id="pImagen" placeholder="img/nueva-franela.jpg" required />
+              <small class="field-help">
+                Guarda tus fotos dentro de la carpeta <code>img/</code> en GitHub (sin espacios ni tildes) y escribe su ruta (ej: <code>img/nueva-franela.jpg</code>).
+              </small>
+            </div>
+
+            <div class="form-field">
+              <label for="pImagenesExtra">Fotos adicionales (una por línea, opcional)</label>
+              <textarea id="pImagenesExtra" rows="2" placeholder="img/nueva-franela-2.jpg&#10;img/nueva-franela-3.jpg"></textarea>
+            </div>
+
+            <div class="form-field">
+              <label for="pDesc">Descripción</label>
+              <textarea id="pDesc" rows="3" placeholder="Tela, corte, ocasión de uso o detalles importantes..."></textarea>
+            </div>
+
+            <div class="form-field">
+              <label>Tallas disponibles</label>
+              <div class="size-check-grid" id="sizeCheckGrid">
+                <button type="button" class="size-chip" data-size="XS">XS</button>
+                <button type="button" class="size-chip active" data-size="S">S</button>
+                <button type="button" class="size-chip active" data-size="M">M</button>
+                <button type="button" class="size-chip active" data-size="L">L</button>
+                <button type="button" class="size-chip" data-size="XL">XL</button>
+                <button type="button" class="size-chip" data-size="XXL">XXL</button>
+                <button type="button" class="size-chip" data-size="Única">Única</button>
+              </div>
+              <div class="custom-inline-add">
+                <input type="text" id="customSizeInput" placeholder="Otra talla (ej: 28, 30, 32)" />
+                <button type="button" class="btn btn-secondary btn-sm" id="addCustomSizeBtn">Añadir</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>Colores disponibles</label>
+              <div class="color-builder">
+                <input type="color" id="colorHexInput" value="#D6C3AC" aria-label="Elegir color" />
+                <input type="text" id="colorNameInput" placeholder="Nombre del color (ej: Beige)" />
+                <button type="button" class="btn btn-secondary btn-sm" id="addColorBtn">Añadir</button>
+              </div>
+              <div class="color-chips-list" id="colorChipsList"></div>
+            </div>
+
+            <div class="toggles-row">
+              <label class="switch-label">
+                <input type="checkbox" id="pDisponible" checked />
+                <span>Disponible para pedido</span>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" id="pDestacado" />
+                <span>Destacar al inicio</span>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveProductBtn">Agregar al catálogo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Vista previa en vivo -->
+        <aside class="admin-card preview-card-wrap">
+          <h3>Vista previa en el catálogo</h3>
+          <div class="preview-stage" id="livePreview"></div>
+          <div class="export-box">
+            <h4>Guardar cambios para GitHub</h4>
+            <p>Descarga el archivo y reemplaza <code>productos.js</code> en tu repositorio.</p>
+            <div class="export-btns">
+              <button type="button" class="btn btn-primary btn-block" id="downloadProductsBtn">Descargar productos.js</button>
+              <button type="button" class="btn btn-secondary btn-block" id="copyProductsBtn">Copiar código JS</button>
+              <button type="button" class="btn-link subtle" id="reloadFromFileBtn">Restaurar lista original del archivo</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Listado de productos cargados -->
+      <div class="admin-card list-card">
+        <div class="admin-card-header list-header">
+          <h2>Prendas cargadas (<span id="listCount">0</span>)</h2>
+          <input type="search" id="adminSearchInput" class="admin-search" placeholder="Filtrar prendas..." />
+        </div>
+        <div class="admin-product-list" id="adminProductList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONFIGURACIÓN -->
+    <section id="tab-config" class="admin-tab-panel" hidden>
+      <div class="admin-card config-card">
+        <div class="admin-card-header">
+          <h2>Configuración de la tienda y WhatsApp</h2>
+        </div>
+        <form id="configForm">
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="cNombre">Nombre de la tienda</label>
+              <input type="text" id="cNombre" />
+            </div>
+            <div class="form-field">
+              <label for="cSubtitulo">Subtítulo / Eslogan</label>
+              <input type="text" id="cSubtitulo" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="cAnuncio">Barra de anuncio superior</label>
+            <input type="text" id="cAnuncio" placeholder="Ej: Envíos gratis desde $60 · Pedidos por WhatsApp" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="cWhatsapp">WhatsApp receptor (sin + ni espacios)</label>
+              <input type="text" id="cWhatsapp" placeholder="584121234567" />
+              <small class="field-help">Formato internacional. Ej Venezuela: <code>584121234567</code></small>
+            </div>
+            <div class="form-field">
+              <label for="cWhatsappVisible">WhatsApp visible (texto bonito)</label>
+              <input type="text" id="cWhatsappVisible" placeholder="+58 412 123 4567" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="cInstagram">Usuario de Instagram</label>
+              <input type="text" id="cInstagram" placeholder="@mitienda" />
+            </div>
+            <div class="form-field">
+              <label for="cInstagramUrl">Enlace de Instagram</label>
+              <input type="text" id="cInstagramUrl" placeholder="https://instagram.com/mitienda" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="cDireccion">Ubicación / Dirección</label>
+              <input type="text" id="cDireccion" />
+            </div>
+            <div class="form-field">
+              <label for="cHorario">Horario de atención</label>
+              <input type="text" id="cHorario" />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-field">
+              <label for="cSimbolo">Símbolo moneda</label>
+              <input type="text" id="cSimbolo" value="$" />
+            </div>
+            <div class="form-field">
+              <label for="cTasaBs">Tasa del día (Bs.)</label>
+              <input type="number" id="cTasaBs" step="0.01" min="0" />
+            </div>
+            <div class="form-field">
+              <label for="cEnvioGratis">Envío gratis desde ($)</label>
+              <input type="number" id="cEnvioGratis" step="1" min="0" />
+            </div>
+          </div>
+
+          <div class="toggles-row">
+            <label class="switch-label">
+              <input type="checkbox" id="cMostrarBs" />
+              <span>Mostrar precio en bolívares (Bs.)</span>
+            </label>
+            <label class="switch-label">
+              <input type="checkbox" id="cUsarBcvAuto" />
+              <span>Sincronizar automáticamente con la tasa oficial BCV del día</span>
+            </label>
+          </div>
+
+          <div class="form-field">
+            <label for="cMensajeIntro">Saludo inicial del mensaje de WhatsApp</label>
+            <input type="text" id="cMensajeIntro" />
+          </div>
+
+          <div class="config-export-row">
+            <button type="button" class="btn btn-primary" id="downloadConfigBtn">Descargar config.js</button>
+            <button type="button" class="btn btn-secondary" id="copyConfigBtn">Copiar config.js</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: GUÍA GITHUB PAGES -->
+    <section id="tab-guia" class="admin-tab-panel" hidden>
+      <div class="admin-card guide-card">
+        <h2>Publicar tu catálogo gratis en GitHub Pages</h2>
+        <ol class="guide-steps">
+          <li>
+            <strong>Sube o confirma los archivos en tu repositorio</strong>
+            <p>Incluye el workflow <code>.github/workflows/pages.yml</code>, los archivos del sitio y la carpeta completa <code>img/</code>.</p>
+          </li>
+          <li>
+            <strong>Activa GitHub Actions como fuente de Pages</strong>
+            <p>Ve a <em>Settings → Pages</em> y elige <strong>GitHub Actions</strong> en <em>Build and deployment → Source</em>.</p>
+          </li>
+          <li>
+            <strong>Publica el catálogo</strong>
+            <p>Confirma los cambios en <code>main</code> o ejecuta <em>Actions → Deploy to GitHub Pages → Run workflow</em>. El enlace aparece en <em>Settings → Pages</em>. Si tu rama principal tiene otro nombre, actualiza <code>branches</code> en el workflow.</p>
+          </li>
+          <li>
+            <strong>Actualiza franelas o precios cuando quieras</strong>
+            <p>Abre <code>admin.html</code>, edita o agrega las franelas, descarga <code>productos.js</code> y confirma el archivo actualizado en la rama publicada. Para nuevas fotos, añádelas en <code>img/</code>. GitHub Actions volverá a publicar el sitio.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="productos.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

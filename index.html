@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VÉRTICE | Catálogo de Franelas Gráficas</title>
+  <meta name="description" content="Catálogo oficial de franelas urbanas y cultura musical VÉRTICE. Precios actualizados a tasa BCV del día y pedidos directos por WhatsApp." />
+  <meta name="theme-color" content="#1700AC" />
+  <meta property="og:title" content="VÉRTICE | Catálogo de Franelas Gráficas" />
+  <meta property="og:description" content="Explora los diseños, elige tu talla y envía tu pedido directo al WhatsApp. Precios calculados a tasa oficial BCV del día." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="img/danny-ocean-el-mundo.jpg" />
+  <link rel="icon" type="image/png" href="img/logo.png" />
+  <link rel="apple-touch-icon" href="img/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra superior de anuncio en movimiento + tasa BCV -->
+  <div class="announcement-bar" id="announcementBar">
+    <div class="top-marquee" aria-label="Novedades de VÉRTICE">
+      <div class="top-marquee-track" id="topMarqueeTrack">
+        <span class="marquee-group">
+          <span>VÉRTICE DROP OFICIAL</span><span class="mq-sep">★</span>
+          <span id="announcementText">Estampado frontal y espalda · Pedidos directos por WhatsApp</span><span class="mq-sep">★</span>
+          <span>PRECIOS A TASA BCV DEL DÍA</span><span class="mq-sep">★</span>
+          <span>ENVÍOS Y RETIRO</span><span class="mq-sep">★</span>
+        </span>
+        <span class="marquee-group" aria-hidden="true">
+          <span>VÉRTICE DROP OFICIAL</span><span class="mq-sep">★</span>
+          <span>Estampado frontal y espalda · Pedidos directos por WhatsApp</span><span class="mq-sep">★</span>
+          <span>PRECIOS A TASA BCV DEL DÍA</span><span class="mq-sep">★</span>
+          <span>ENVÍOS Y RETIRO</span><span class="mq-sep">★</span>
+        </span>
+      </div>
+    </div>
+    <span class="bcv-top-pill" id="bcvTopPill" hidden>
+      <span class="bcv-dot" aria-hidden="true"></span>
+      <span id="bcvTopText">BCV: Bs. --</span>
+    </span>
+  </div>
+
+  <!-- Encabezado principal -->
+  <header class="site-header" id="siteHeader">
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    <div class="container header-inner">
+      <a href="#inicio" class="brand" id="brandLink" aria-label="VÉRTICE Inicio">
+        <img src="img/logo.png" alt="VÉRTICE" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name" id="brandName">VÉRTICE</span>
+          <span class="brand-sub" id="brandSub">Franelas urbanas</span>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navegación principal">
+        <a href="#catalogo">Catálogo</a>
+        <a href="#como-pedir">Cómo pedir</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="searchToggleBtn" aria-label="Buscar franelas" title="Buscar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="cart-btn" id="cartOpenBtn" aria-label="Abrir carrito">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+            <path d="M3 6h18"></path>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="cart-btn-label">Carrito</span>
+          <span class="cart-badge" id="cartBadge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Buscador desplegable -->
+    <div class="search-drawer" id="searchDrawer" hidden>
+      <div class="container search-drawer-inner">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="search" id="searchInput" placeholder="Buscar por artista, diseño o color (negra, blanca)..." autocomplete="off" />
+        <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="Limpiar búsqueda" hidden>&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Hero Streetwear VÉRTICE -->
+    <section class="hero">
+      <div class="hero-bg-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-dot" aria-hidden="true"></span>
+            Drop Oficial · Cultura Musical
+          </div>
+          <h1 class="hero-title" id="heroTitle">
+            Franelas que suenan a tu <span>música</span>
+          </h1>
+          <p class="hero-text">
+            Diseños gráficos con estampado frontal y de espalda inspirados en tus artistas favoritos. Elige tu talla, arma tu carrito y envía tu pedido listo al WhatsApp.
+          </p>
+          <div class="hero-actions">
+            <a href="#catalogo" class="btn btn-accent">Ver colección</a>
+            <a href="#como-pedir" class="btn btn-ghost-light">Cómo pedir</a>
+          </div>
+          <div class="hero-meta" id="heroMeta">
+            <span id="heroLocation">Cumaná, Edo. Sucre, Venezuela</span>
+            <span class="meta-dot">•</span>
+            <span id="heroSchedule">Lun a Sáb · Atención por WhatsApp</span>
+          </div>
+        </div>
+
+        <div class="hero-showcase" aria-label="Diseños destacados de VÉRTICE">
+          <a href="#catalogo" class="showcase-card sc-left">
+            <img src="img/canserbero-tirone-collage.jpg" alt="Franela Canserbero Tirone Collage" />
+          </a>
+          <a href="#catalogo" class="showcase-card sc-center">
+            <img src="img/danny-ocean-el-mundo.jpg" alt="Franela Danny Ocean El Mundo en Mis Ojos" />
+          </a>
+          <a href="#catalogo" class="showcase-card sc-right">
+            <img src="img/bad-bunny-baile-inolvidable.jpg" alt="Franela Bad Bunny Baile Inolvidable" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cinta de artistas en movimiento -->
+    <div class="artist-marquee" aria-hidden="true">
+      <div class="artist-marquee-track">
+        <div class="artist-marquee-group">
+          <span>DANNY OCEAN</span><span class="star">✦</span>
+          <span>CANSERBERO</span><span class="star">✦</span>
+          <span>BAD BUNNY</span><span class="star">✦</span>
+          <span>BTS</span><span class="star">✦</span>
+          <span>ELENA ROSE</span><span class="star">✦</span>
+          <span>DADDY YANKEE</span><span class="star">✦</span>
+          <span>KAROL G</span><span class="star">✦</span>
+          <span>VÉRTICE</span><span class="star">✦</span>
+        </div>
+        <div class="artist-marquee-group">
+          <span>DANNY OCEAN</span><span class="star">✦</span>
+          <span>CANSERBERO</span><span class="star">✦</span>
+          <span>BAD BUNNY</span><span class="star">✦</span>
+          <span>BTS</span><span class="star">✦</span>
+          <span>ELENA ROSE</span><span class="star">✦</span>
+          <span>DADDY YANKEE</span><span class="star">✦</span>
+          <span>KAROL G</span><span class="star">✦</span>
+          <span>VÉRTICE</span><span class="star">✦</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Strip de confianza -->
+    <section class="trust-strip" aria-label="Ventajas de compra">
+      <div class="container trust-grid">
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path>
+            </svg>
+          </span>
+          <div>
+            <strong>Doble estampado</strong>
+            <span>Arte frontal + espalda en cada modelo</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23"></line>
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+          </span>
+          <div>
+            <strong>Anclado a tasa BCV</strong>
+            <span>Cálculo en Bs. según dólar oficial del día</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+          </span>
+          <div>
+            <strong>Pedido directo al WhatsApp</strong>
+            <span>Sin registros, rápido y personalizado</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo de franelas -->
+    <section class="catalog-section" id="catalogo">
+      <div class="container">
+        <!-- Indicador de tasa BCV en vivo -->
+        <div class="bcv-banner" id="bcvBanner" hidden>
+          <div class="bcv-banner-info">
+            <span class="bcv-badge">BCV</span>
+            <div>
+              <strong id="bcvBannerRate">1 USD = Bs. --</strong>
+              <span id="bcvBannerMeta">Sincronizando tasa oficial del día...</span>
+            </div>
+          </div>
+          <button type="button" class="bcv-refresh-btn" id="bcvRefreshBtn" title="Actualizar tasa BCV">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>Actualizar</span>
+          </button>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Colección VÉRTICE</span>
+            <h2 class="section-title">Nuestras Franelas</h2>
+          </div>
+          <div class="catalog-meta">
+            <span id="productCount" class="product-count">0 modelos</span>
+            <div class="sort-wrap">
+              <label for="sortSelect" class="sr-only">Ordenar franelas</label>
+              <select id="sortSelect" class="sort-select">
+                <option value="destacados">Destacados</option>
+                <option value="precio-asc">Menor precio</option>
+                <option value="precio-desc">Mayor precio</option>
+                <option value="nombre">Nombre A–Z</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filtros por artista -->
+        <div class="filter-bar">
+          <div class="category-pills" id="categoryPills" role="tablist" aria-label="Filtrar por artista"></div>
+          <div class="inline-search">
+            <input type="search" id="inlineSearchInput" placeholder="Buscar artista, diseño o color..." aria-label="Buscar franela" />
+          </div>
+        </div>
+
+        <!-- Grid de productos -->
+        <div class="product-grid" id="productGrid"></div>
+
+        <!-- Estado vacío -->
+        <div class="empty-state" id="emptyState" hidden>
+          <h3>No encontramos diseños con ese filtro</h3>
+          <p>Prueba otro artista, color o vuelve a ver toda la colección.</p>
+          <button type="button" class="btn btn-secondary" id="resetFiltersBtn">Ver todos los diseños</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cómo pedir -->
+    <section class="steps-section" id="como-pedir">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-kicker">Rápido y directo</span>
+          <h2 class="section-title">¿Cómo pedir tu franela?</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Elige tu diseño</h3>
+            <p>Filtra por artista o color, abre el modelo para ver frente y espalda y selecciona tu talla.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Arma tu carrito</h3>
+            <p>Agrega una o varias franelas. Verás el total en USD y en Bs. a tasa BCV del día.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Envía al WhatsApp</h3>
+            <p>Completa tus datos de entrega y tu pedido nos llega listo para confirmar al instante.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="site-footer" id="contacto">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo-chip">
+          <img src="img/logo.png" alt="VÉRTICE" />
+        </div>
+        <p id="footerBrandSub">Franelas urbanas & cultura musical</p>
+        <p class="footer-note" id="footerRateNote" hidden></p>
+      </div>
+      <div class="footer-col">
+        <h4>Contacto</h4>
+        <ul>
+          <li id="footerAddress">Cumaná, Edo. Sucre, Venezuela</li>
+          <li id="footerSchedule">Lun a Sáb · Atención por WhatsApp</li>
+          <li><a href="#" id="footerWhatsAppLink" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="#" id="footerInstagramLink" target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Tienda</h4>
+        <ul>
+          <li><a href="#catalogo">Ver catálogo</a></li>
+          <li><a href="#como-pedir">Cómo pedir</a></li>
+          <li><a href="admin.html">Panel de productos</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span id="footerCopyright">© 2026 VÉRTICE. Todos los derechos reservados.</span>
+    </div>
+  </footer>
+
+  <!-- Botón flotante WhatsApp -->
+  <a href="#" class="whatsapp-fab" id="whatsappFab" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" title="Escríbenos por WhatsApp">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.17-1.56-1.17-2.97 0-1.41.74-2.1 1-2.39.26-.29.57-.36.76-.36h.55c.18 0 .41-.07.64.49.24.57.82 1.98.89 2.13.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.67.79 1.96.93.29.14.48.21.55.33.07.12.07.7-.17 1.38z"/>
+    </svg>
+  </a>
+
+  <!-- Modal de detalle -->
+  <div class="modal-backdrop" id="productModalBackdrop" hidden>
+    <div class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Cerrar">&times;</button>
+      <div class="modal-grid">
+        <div class="modal-gallery">
+          <div class="modal-main-img">
+            <img src="" alt="" id="modalMainImg" />
+            <span class="product-badge" id="modalBadge" hidden></span>
+          </div>
+          <div class="modal-thumbs" id="modalThumbs" hidden></div>
+        </div>
+        <div class="modal-info">
+          <span class="modal-category" id="modalCategory"></span>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <div class="modal-price-row">
+            <span class="modal-price" id="modalPrice"></span>
+            <span class="modal-price-old" id="modalPriceOld" hidden></span>
+          </div>
+          <p class="modal-price-bs" id="modalPriceBs" hidden></p>
+          <p class="modal-desc" id="modalDesc"></p>
+
+          <div class="option-group" id="modalColorGroup" hidden>
+            <span class="option-label">Color base: <strong id="modalSelectedColorName"></strong></span>
+            <div class="color-options" id="modalColorOptions"></div>
+          </div>
+
+          <div class="option-group" id="modalSizeGroup" hidden>
+            <span class="option-label">Talla: <strong id="modalSelectedSize"></strong></span>
+            <div class="size-options" id="modalSizeOptions"></div>
+          </div>
+
+          <div class="modal-actions-row">
+            <div class="qty-stepper" aria-label="Cantidad">
+              <button type="button" id="modalQtyMinus" aria-label="Disminuir cantidad">−</button>
+              <span id="modalQtyVal">1</span>
+              <button type="button" id="modalQtyPlus" aria-label="Aumentar cantidad">+</button>
+            </div>
+            <button type="button" class="btn btn-accent modal-add-btn" id="modalAddBtn">
+              Agregar al carrito
+            </button>
+          </div>
+
+          <p class="modal-stock-note" id="modalStockNote" hidden></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer del carrito y pedido por WhatsApp -->
+  <div class="drawer-backdrop" id="cartBackdrop" hidden>
+    <aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="Carrito de compras">
+      <div class="drawer-header">
+        <div class="drawer-title-wrap">
+          <button type="button" class="drawer-back-btn" id="cartBackBtn" aria-label="Volver al carrito" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="cartDrawerTitle">Tu carrito</h2>
+        </div>
+        <button type="button" class="modal-close static" id="cartCloseBtn" aria-label="Cerrar carrito">&times;</button>
+      </div>
+
+      <div class="shipping-progress" id="shippingProgress" hidden>
+        <p id="shippingProgressText"></p>
+        <div class="progress-track">
+          <div class="progress-fill" id="shippingProgressFill"></div>
+        </div>
+      </div>
+
+      <!-- Vista 1: Items -->
+      <div class="drawer-body" id="cartItemsView">
+        <div class="cart-empty" id="cartEmpty">
+          <div class="cart-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+              <path d="M3 6h18"></path>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </div>
+          <h3>Tu carrito está vacío</h3>
+          <p>Elige tu franela favorita y agrégala al pedido.</p>
+          <button type="button" class="btn btn-primary" id="cartBrowseBtn">Ver franelas</button>
+        </div>
+        <ul class="cart-list" id="cartList"></ul>
+      </div>
+
+      <!-- Vista 2: Datos para WhatsApp (sin métodos de pago) -->
+      <form class="drawer-body checkout-form" id="checkoutForm" hidden novalidate>
+        <p class="checkout-intro">Completa tus datos y abriremos WhatsApp con tu pedido listo para enviar.</p>
+
+        <div class="form-field">
+          <label for="customerName">Tu nombre *</label>
+          <input type="text" id="customerName" name="customerName" placeholder="Ej: Carlos Pérez" required />
+          <span class="field-error" id="nameError" hidden>Por favor escribe tu nombre.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="customerPhone">Teléfono / WhatsApp (opcional)</label>
+          <input type="tel" id="customerPhone" name="customerPhone" placeholder="Ej: 0424-1234567" />
+        </div>
+
+        <div class="form-field">
+          <label>Tipo de entrega *</label>
+          <div class="segmented-control">
+            <label class="segmented-option">
+              <input type="radio" name="deliveryType" value="Delivery" checked />
+              <span>Delivery</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="deliveryType" value="Retiro en tienda" />
+              <span>Retiro en tienda</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-field" id="addressFieldGroup">
+          <label for="customerAddress">Dirección o zona de entrega *</label>
+          <input type="text" id="customerAddress" name="customerAddress" placeholder="Ej: Sector, calle, punto de referencia" />
+          <span class="field-error" id="addressError" hidden>Indica la dirección o zona para el delivery.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="orderNotes">Notas adicionales (opcional)</label>
+          <textarea id="orderNotes" name="orderNotes" rows="2" placeholder="Ej: Horario de entrega, consulta de talla..."></textarea>
+        </div>
+
+        <details class="message-preview">
+          <summary>Ver mensaje que se enviará</summary>
+          <pre id="whatsappPreviewText"></pre>
+        </details>
+      </form>
+
+      <!-- Vista 3: Confirmación -->
+      <div class="drawer-body checkout-success" id="checkoutSuccess" hidden>
+        <div class="success-icon" aria-hidden="true">✓</div>
+        <h3>¡Pedido listo en WhatsApp!</h3>
+        <p>Si WhatsApp no se abrió automáticamente, pulsa el botón o copia el texto del pedido.</p>
+        <a href="#" id="reopenWhatsAppLink" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block">
+          Abrir WhatsApp de nuevo
+        </a>
+        <button type="button" class="btn btn-secondary btn-block" id="copyOrderBtn">
+          Copiar texto del pedido
+        </button>
+        <button type="button" class="btn-link" id="clearAfterOrderBtn">
+          Vaciar carrito y seguir viendo
+        </button>
+      </div>
+
+      <!-- Footer drawer -->
+      <div class="drawer-footer" id="cartFooter" hidden>
+        <div class="cart-totals">
+          <div class="total-row">
+            <span>Subtotal (<span id="cartItemCountText">0</span>)</span>
+            <strong id="cartSubtotal">$0.00</strong>
+          </div>
+          <div class="total-row sub" id="cartBsRow" hidden>
+            <span id="cartBsLabel">Aprox. BCV</span>
+            <span id="cartSubtotalBs">Bs. 0,00</span>
+          </div>
+        </div>
+        <div class="drawer-footer-actions">
+          <button type="button" class="btn btn-accent btn-block" id="goToCheckoutBtn">
+            Continuar al pedido
+          </button>
+          <button type="button" class="btn btn-whatsapp btn-block" id="sendWhatsAppBtn" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.17-1.56-1.17-2.97 0-1.41.74-2.1 1-2.39.26-.29.57-.36.76-.36h.55c.18 0 .41-.07.64.49.24.57.82 1.98.89 2.13.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.67.79 1.96.93.29.14.48.21.55.33.07.12.07.7-.17 1.38z"/>
+            </svg>
+            Enviar pedido por WhatsApp
+          </button>
+          <button type="button" class="btn-link subtle" id="clearCartBtn">Vaciar carrito</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="productos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
