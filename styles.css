@@ -705,112 +705,112 @@ button, input, select, textarea {
   z-index: 4;
 }
 
-/* Trust strip */
-.trust-strip {
+/* Banner comercial: Prendas personalizadas */
+.custom-promo-strip {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 18px 0;
+  padding: 26px 0;
 }
 
-.trust-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-.trust-item {
+.custom-promo-inner {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 18px;
+  background: linear-gradient(135deg, #0B0B0D 0%, #151726 65%, #1700AC 135%);
+  color: #FFFFFF;
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.trust-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.custom-promo-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #FFFFFF;
+  background: var(--accent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.custom-promo-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.8vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.custom-promo-text {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  color: #D2D5E0;
+  max-width: 650px;
+}
+
+.custom-promo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.custom-promo-chips span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #E8E9F2;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.custom-promo-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-.trust-item strong {
-  display: block;
-  font-size: 0.88rem;
-  font-weight: 700;
+.custom-promo-btn {
+  white-space: nowrap;
+  padding: 13px 24px;
+  box-shadow: 0 8px 22px rgba(23, 0, 172, 0.42);
 }
 
-.trust-item span {
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-}
-
-/* Banner BCV */
-.bcv-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 12px 16px;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-sm);
-}
-
-.bcv-banner-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.bcv-badge {
-  background: var(--accent);
-  color: #FFFFFF;
-  font-family: var(--font-display);
+.custom-promo-sub {
   font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 5px 9px;
-  border-radius: var(--radius-xs);
+  color: #A5AAB9;
 }
 
-.bcv-banner-info strong {
-  display: block;
-  font-size: 0.94rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.bcv-banner-info span {
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-}
-
-.bcv-refresh-btn {
+/* Pill BCV discreto en cabecera del catálogo */
+.bcv-compact-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: border-color 0.18s, color 0.18s;
 }
 
-.bcv-refresh-btn:hover {
+.bcv-compact-pill:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.bcv-refresh-btn.loading svg {
+.bcv-compact-pill.loading svg {
   animation: spin 0.8s linear infinite;
 }
 
@@ -1266,6 +1266,25 @@ button, input, select, textarea {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.78rem;
   color: #848B9B;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dev-access-link {
+  color: #848B9B;
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.dev-access-link:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 /* Botón flotante WhatsApp */
@@ -2033,6 +2052,17 @@ button, input, select, textarea {
   .hero-grid {
     grid-template-columns: 1.02fr 0.98fr;
     gap: 44px;
+  }
+
+  .custom-promo-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 34px;
+  }
+
+  .custom-promo-action {
+    align-items: flex-end;
   }
 
   .modal-grid {

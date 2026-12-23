@@ -283,7 +283,7 @@
   function updateBcvUI() {
     if (!canShowBs()) {
       el.bcvTopPill.hidden = true;
-      if (el.bcvCompactBtn) el.bcvCompactBtn.hidden = true;
+      el.bcvCompactBtn.hidden = true;
       el.footerRateNote.hidden = true;
       return;
     }
@@ -294,8 +294,8 @@
     el.bcvTopPill.hidden = false;
     el.bcvTopText.textContent = `BCV: Bs. ${rateText}`;
 
-    if (el.bcvCompactBtn) el.bcvCompactBtn.hidden = false;
-    if (el.bcvCompactText) el.bcvCompactText.textContent = `BCV: Bs. ${rateText}`;
+    el.bcvCompactBtn.hidden = false;
+    el.bcvCompactText.textContent = `BCV: Bs. ${rateText}`;
 
     el.footerRateNote.hidden = false;
     el.footerRateNote.textContent = dateLabel
