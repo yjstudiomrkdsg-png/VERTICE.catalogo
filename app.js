@@ -8,7 +8,7 @@
   const config = Object.assign(
     {
       nombre: "VÉRTICE",
-      subtitulo: "Franelas urbanas & cultura musical",
+      subtitulo: "Franelas urbanas & Diseños únicos",
       anuncio: "Estampado frontal y espalda · Pedidos directos por WhatsApp",
       whatsapp: "584248188581",
       whatsappVisible: "+58 424 818 8581",

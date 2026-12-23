@@ -5,7 +5,7 @@
  */
 window.TIENDA_CONFIG = {
   nombre: "VÉRTICE",
-  subtitulo: "Franelas urbanas & cultura musical",
+  subtitulo: "Franelas urbanas & Diseños únicos",
   anuncio: "Estampado frontal y espalda · Pedidos directos por WhatsApp",
   // Número de WhatsApp en formato internacional (sin "+" ni espacios ni guiones).
   // 04248188581 -> 584248188581
