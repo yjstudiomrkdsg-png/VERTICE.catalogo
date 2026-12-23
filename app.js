@@ -28,9 +28,12 @@
     window.TIENDA_CONFIG || {}
   );
 
-  const products = Array.isArray(window.PRODUCTOS) ? window.PRODUCTOS : [];
+  const allProducts = Array.isArray(window.PRODUCTOS) ? window.PRODUCTOS : [];
+  const products = allProducts.filter((p) => !p.oculto);
   const STORAGE_KEY = "vertice_carrito_v1";
   const BCV_CACHE_KEY = "vertice_bcv_cache_v1";
+  const ANALYTICS_KEY = "vertice_analytics_v1";
+  const ORDERS_KEY = "vertice_orders_v1";
 
   const PLACEHOLDER_SVG =
     "data:image/svg+xml;charset=UTF-8," +
@@ -66,10 +69,12 @@
     announcementText: document.getElementById("announcementText"),
     bcvTopPill: document.getElementById("bcvTopPill"),
     bcvTopText: document.getElementById("bcvTopText"),
-    bcvBanner: document.getElementById("bcvBanner"),
-    bcvBannerRate: document.getElementById("bcvBannerRate"),
-    bcvBannerMeta: document.getElementById("bcvBannerMeta"),
-    bcvRefreshBtn: document.getElementById("bcvRefreshBtn"),
+    bcvCompactBtn: document.getElementById("bcvCompactBtn"),
+    bcvCompactText: document.getElementById("bcvCompactText"),
+    customPromoStrip: document.getElementById("customPromoStrip"),
+    customPromoTitle: document.getElementById("customPromoTitle"),
+    customPromoText: document.getElementById("customPromoText"),
+    customOrderWhatsAppBtn: document.getElementById("customOrderWhatsAppBtn"),
 
     brandName: document.getElementById("brandName"),
     brandSub: document.getElementById("brandSub"),
@@ -278,7 +283,7 @@
   function updateBcvUI() {
     if (!canShowBs()) {
       el.bcvTopPill.hidden = true;
-      el.bcvBanner.hidden = true;
+      if (el.bcvCompactBtn) el.bcvCompactBtn.hidden = true;
       el.footerRateNote.hidden = true;
       return;
     }
@@ -289,11 +294,8 @@
     el.bcvTopPill.hidden = false;
     el.bcvTopText.textContent = `BCV: Bs. ${rateText}`;
 
-    el.bcvBanner.hidden = false;
-    el.bcvBannerRate.textContent = `1 ${config.moneda || "USD"} = Bs. ${rateText}`;
-    el.bcvBannerMeta.textContent = dateLabel
-      ? `${state.tasaEstado} · Fecha: ${dateLabel}`
-      : state.tasaEstado;
+    if (el.bcvCompactBtn) el.bcvCompactBtn.hidden = false;
+    if (el.bcvCompactText) el.bcvCompactText.textContent = `BCV: Bs. ${rateText}`;
 
     el.footerRateNote.hidden = false;
     el.footerRateNote.textContent = dateLabel
@@ -314,7 +316,7 @@
       return;
     }
 
-    if (el.bcvRefreshBtn) el.bcvRefreshBtn.classList.add("loading");
+    if (el.bcvCompactBtn) el.bcvCompactBtn.classList.add("loading");
 
     let newRate = 0;
     let newDate = "";
@@ -359,7 +361,7 @@
       if (manual) showToast("No se pudo conectar al BCV; usando tasa guardada");
     }
 
-    if (el.bcvRefreshBtn) el.bcvRefreshBtn.classList.remove("loading");
+    if (el.bcvCompactBtn) el.bcvCompactBtn.classList.remove("loading");
 
     updateBcvUI();
     renderProducts();
@@ -403,6 +405,21 @@
     el.footerWhatsAppLink.href = generalWaUrl;
     el.footerWhatsAppLink.textContent = `WhatsApp ${config.whatsappVisible || ""}`.trim();
     el.whatsappFab.href = generalWaUrl;
+
+    // Banner de prendas personalizadas
+    if (el.customPromoStrip) {
+      el.customPromoStrip.hidden = config.personalizadoActivo === false;
+      if (config.personalizadoTitulo) el.customPromoTitle.textContent = config.personalizadoTitulo;
+      if (config.personalizadoTexto) el.customPromoText.textContent = config.personalizadoTexto;
+      const customMsg =
+        `¡Hola ${config.nombre}! Quiero cotizar una prenda personalizada:\n` +
+        `• Estampado / diseño:\n` +
+        `• Tamaño del estampado:\n` +
+        `• Color y tipo de tela:\n` +
+        `• Talla:\n` +
+        `• Cantidad:`;
+      el.customOrderWhatsAppBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(customMsg)}`;
+    }
 
     const cleanIgUrl = String(config.instagramUrl || "").trim();
     const hasValidIg = Boolean(config.instagram && cleanIgUrl && cleanIgUrl !== "https://instagram.com/");
@@ -929,13 +946,189 @@
     el.reopenWhatsAppLink.href = url;
 
     window.open(url, "_blank", "noopener");
+    recordOrder({
+      tipo: "Catálogo",
+      cliente: name,
+      telefono: el.customerPhone.value.trim(),
+      entrega: delivery,
+      direccion: address,
+      notas: el.orderNotes.value.trim(),
+      items: state.cart.map((i) => ({
+        id: i.id,
+        nombre: i.nombre,
+        talla: i.talla,
+        color: i.color,
+        cantidad: i.cantidad,
+        precio: i.precio
+      })),
+      totalUsd: getCartSubtotal(),
+      totalBs: canShowBs() ? getCartSubtotal() * state.tasaBs : 0,
+      tasaBs: state.tasaBs
+    });
     setDrawerView("success");
+  }
+
+  // Analítica de visitantes y registro de pedidos
+  const visitSession = {
+    id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    startedAt: Date.now(),
+    device: window.innerWidth < 768 ? "Móvil" : "PC",
+    searches: [],
+    categories: [],
+    viewed: [],
+    cartAdds: 0,
+    ordered: false
+  };
+
+  let searchLogTimer = null;
+
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJsonStorage(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function sendWebhookEvent(type, payload) {
+    const url = String(config.analyticsWebhookUrl || "").trim();
+    if (!url) return;
+    try {
+      const body = JSON.stringify({ type, timestamp: new Date().toISOString(), payload });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
+      } else {
+        fetch(url, { method: "POST", mode: "no-cors", body }).catch(() => {});
+      }
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function getAnalyticsStore() {
+    const base = loadJsonStorage(ANALYTICS_KEY, null);
+    if (base && Array.isArray(base.visits)) return base;
+    return {
+      visits: [],
+      searchCounts: {},
+      categoryCounts: {},
+      productViews: {},
+      productCartAdds: {}
+    };
+  }
+
+  function syncVisitRecord() {
+    const store = getAnalyticsStore();
+    const durationSec = Math.max(1, Math.round((Date.now() - visitSession.startedAt) / 1000));
+    const idx = store.visits.findIndex((v) => v.id === visitSession.id);
+    const entry = {
+      id: visitSession.id,
+      startedAt: new Date(visitSession.startedAt).toISOString(),
+      date: new Date(visitSession.startedAt).toISOString().slice(0, 10),
+      durationSec,
+      device: visitSession.device,
+      searches: visitSession.searches.slice(0, 10),
+      categories: visitSession.categories.slice(0, 10),
+      viewedCount: visitSession.viewed.length,
+      cartAdds: visitSession.cartAdds,
+      ordered: visitSession.ordered
+    };
+    if (idx === -1) {
+      store.visits.unshift(entry);
+      if (store.visits.length > 250) store.visits.length = 250;
+    } else {
+      store.visits[idx] = entry;
+    }
+    saveJsonStorage(ANALYTICS_KEY, store);
+  }
+
+  function trackSearchTerm(term) {
+    const clean = String(term || "").trim().toLowerCase();
+    if (clean.length < 2) return;
+    const store = getAnalyticsStore();
+    store.searchCounts[clean] = (store.searchCounts[clean] || 0) + 1;
+    if (!visitSession.searches.includes(clean)) visitSession.searches.push(clean);
+    saveJsonStorage(ANALYTICS_KEY, store);
+    syncVisitRecord();
+    sendWebhookEvent("search", { term: clean, sessionId: visitSession.id });
+  }
+
+  function trackCategory(cat) {
+    if (!cat || cat === "Todas") return;
+    const store = getAnalyticsStore();
+    store.categoryCounts[cat] = (store.categoryCounts[cat] || 0) + 1;
+    if (!visitSession.categories.includes(cat)) visitSession.categories.push(cat);
+    saveJsonStorage(ANALYTICS_KEY, store);
+    syncVisitRecord();
+  }
+
+  function trackProductView(product) {
+    if (!product) return;
+    const store = getAnalyticsStore();
+    const label = product.nombre || product.id;
+    store.productViews[label] = (store.productViews[label] || 0) + 1;
+    if (!visitSession.viewed.includes(label)) visitSession.viewed.push(label);
+    saveJsonStorage(ANALYTICS_KEY, store);
+    syncVisitRecord();
+  }
+
+  function trackCartAdd(product) {
+    if (!product) return;
+    const store = getAnalyticsStore();
+    const label = product.nombre || product.id;
+    store.productCartAdds[label] = (store.productCartAdds[label] || 0) + 1;
+    visitSession.cartAdds += 1;
+    saveJsonStorage(ANALYTICS_KEY, store);
+    syncVisitRecord();
+  }
+
+  function recordOrder(orderData) {
+    const orders = loadJsonStorage(ORDERS_KEY, []);
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+    const entry = {
+      id: `PED-${now.getTime().toString().slice(-6)}`,
+      createdAt: now.toISOString(),
+      date: localDate,
+      estado: "Pendiente",
+      ...orderData
+    };
+    orders.unshift(entry);
+    saveJsonStorage(ORDERS_KEY, orders);
+    visitSession.ordered = true;
+    syncVisitRecord();
+    sendWebhookEvent("order", entry);
+  }
+
+  function initAnalytics() {
+    syncVisitRecord();
+    sendWebhookEvent("visit", {
+      sessionId: visitSession.id,
+      device: visitSession.device,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    setInterval(syncVisitRecord, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") syncVisitRecord();
+    });
+    window.addEventListener("pagehide", syncVisitRecord);
   }
 
   // Eventos
   function bindEvents() {
-    if (el.bcvRefreshBtn) {
-      el.bcvRefreshBtn.addEventListener("click", () => fetchLiveBcvRate(true));
+    if (el.bcvCompactBtn) {
+      el.bcvCompactBtn.addEventListener("click", () => fetchLiveBcvRate(true));
     }
 
     el.searchToggleBtn.addEventListener("click", () => {
@@ -950,6 +1143,8 @@
       el.inlineSearchInput.value = val;
       el.searchClearBtn.hidden = !val;
       renderProducts();
+      clearTimeout(searchLogTimer);
+      searchLogTimer = setTimeout(() => trackSearchTerm(val), 750);
     }
 
     el.searchInput.addEventListener("input", (e) => handleSearch(e.target.value));
@@ -963,6 +1158,7 @@
       const btn = e.target.closest("[data-category]");
       if (!btn) return;
       state.category = btn.dataset.category;
+      trackCategory(state.category);
       renderCategories();
       renderProducts();
     });
@@ -981,7 +1177,11 @@
 
     el.productGrid.addEventListener("click", (e) => {
       const card = e.target.closest("[data-product-id]");
-      if (card) openProductModal(card.dataset.productId);
+      if (card) {
+        const prod = products.find((p) => String(p.id) === String(card.dataset.productId));
+        trackProductView(prod);
+        openProductModal(card.dataset.productId);
+      }
     });
 
     el.productGrid.addEventListener("keydown", (e) => {
@@ -1037,10 +1237,28 @@
 
     el.modalAddBtn.addEventListener("click", () => {
       if (!state.activeProduct || state.activeProduct.disponible === false) return;
+      trackCartAdd(state.activeProduct);
       addToCart(state.activeProduct, state.selectedSize, state.selectedColor, state.selectedQty);
       closeProductModal();
       openCart("cart");
     });
+
+    if (el.customOrderWhatsAppBtn) {
+      el.customOrderWhatsAppBtn.addEventListener("click", () => {
+        recordOrder({
+          tipo: "Personalizada",
+          cliente: "Consulta personalizada",
+          telefono: "",
+          entrega: "Por definir",
+          direccion: "",
+          notas: "Solicitud desde botón Cotizar personalizada",
+          items: [],
+          totalUsd: 0,
+          totalBs: 0,
+          tasaBs: state.tasaBs
+        });
+      });
+    }
 
     el.cartOpenBtn.addEventListener("click", () => openCart());
     el.cartCloseBtn.addEventListener("click", closeCart);
@@ -1123,7 +1341,7 @@
       updateProgress();
     }
 
-    const targets = document.querySelectorAll(".trust-item, .step-card, .bcv-banner, .section-header");
+    const targets = document.querySelectorAll(".custom-promo-inner, .step-card, .section-header");
     if (!("IntersectionObserver" in window)) return;
 
     targets.forEach((node, idx) => {
@@ -1153,6 +1371,7 @@
   updateCartBadge(false);
   bindEvents();
   initMotion();
+  initAnalytics();
 
   // Sincronizar tasa oficial BCV del día en segundo plano
   if (config.mostrarBs && config.usarTasaBcvAutomatica !== false) {

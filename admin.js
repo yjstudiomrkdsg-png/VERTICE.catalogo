@@ -1,11 +1,18 @@
 /**
- * Panel visual para cargar/editar prendas y generar productos.js / config.js
- * listos para subir a GitHub Pages.
+ * Panel de Desarrollador VÉRTICE
+ * Protegido con contraseña, permite crear, modificar, ocultar/mostrar prendas,
+ * ajustar precios en lote, configurar la tienda y exportar o publicar directo a GitHub.
  */
 (function () {
   "use strict";
 
+  const ACCESS_PIN = "27674";
+  const AUTH_SESSION_KEY = "vertice_dev_unlocked_v1";
   const DRAFT_KEY = "vertice_admin_productos_v1";
+  const GH_SETTINGS_KEY = "vertice_github_settings_v1";
+  const ANALYTICS_KEY = "vertice_analytics_v1";
+  const ORDERS_KEY = "vertice_orders_v1";
+
   const PLACEHOLDER_SVG =
     "data:image/svg+xml;charset=UTF-8," +
     encodeURIComponent(
@@ -18,22 +25,42 @@
 
   const DEFAULT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
 
+  const now = new Date();
   const state = {
     products: loadInitialProducts(),
     config: Object.assign({}, window.TIENDA_CONFIG || {}),
     editingId: null,
-    selectedSizes: ["S", "M", "L"],
+    selectedSizes: ["S", "M", "L", "XL"],
     selectedColors: [],
-    filter: ""
+    filter: "",
+    statusFilter: "all",
+    previewDataUrl: "",
+    calYear: now.getFullYear(),
+    calMonth: now.getMonth(),
+    selectedOrderDate: ""
   };
 
   const el = {
+    authGate: document.getElementById("authGate"),
+    authForm: document.getElementById("authForm"),
+    authPassword: document.getElementById("authPassword"),
+    authError: document.getElementById("authError"),
+    adminApp: document.getElementById("adminApp"),
+    lockPanelBtn: document.getElementById("lockPanelBtn"),
+
     tabs: document.querySelectorAll(".admin-tab"),
     panels: document.querySelectorAll(".admin-tab-panel"),
     statTotal: document.getElementById("statTotal"),
-    statAvailable: document.getElementById("statAvailable"),
+    statVisible: document.getElementById("statVisible"),
+    statHidden: document.getElementById("statHidden"),
     statSoldOut: document.getElementById("statSoldOut"),
-    statCategories: document.getElementById("statCategories"),
+
+    bulkPriceInput: document.getElementById("bulkPriceInput"),
+    applyBulkPriceBtn: document.getElementById("applyBulkPriceBtn"),
+    showAllBtn: document.getElementById("showAllBtn"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    importJsonInput: document.getElementById("importJsonInput"),
+
     formHeading: document.getElementById("formHeading"),
     resetFormBtn: document.getElementById("resetFormBtn"),
     productForm: document.getElementById("productForm"),
@@ -44,6 +71,7 @@
     pPrecioAnt: document.getElementById("pPrecioAnt"),
     pEtiqueta: document.getElementById("pEtiqueta"),
     pImagen: document.getElementById("pImagen"),
+    pImagenFile: document.getElementById("pImagenFile"),
     pImagenesExtra: document.getElementById("pImagenesExtra"),
     pDesc: document.getElementById("pDesc"),
     sizeCheckGrid: document.getElementById("sizeCheckGrid"),
@@ -55,15 +83,19 @@
     colorChipsList: document.getElementById("colorChipsList"),
     pDisponible: document.getElementById("pDisponible"),
     pDestacado: document.getElementById("pDestacado"),
+    pOculto: document.getElementById("pOculto"),
     saveProductBtn: document.getElementById("saveProductBtn"),
     livePreview: document.getElementById("livePreview"),
     listCount: document.getElementById("listCount"),
+    adminStatusFilter: document.getElementById("adminStatusFilter"),
     adminSearchInput: document.getElementById("adminSearchInput"),
     adminProductList: document.getElementById("adminProductList"),
+
     downloadProductsBtn: document.getElementById("downloadProductsBtn"),
     exportProductsTopBtn: document.getElementById("exportProductsTopBtn"),
     copyProductsBtn: document.getElementById("copyProductsBtn"),
     reloadFromFileBtn: document.getElementById("reloadFromFileBtn"),
+
     cNombre: document.getElementById("cNombre"),
     cSubtitulo: document.getElementById("cSubtitulo"),
     cAnuncio: document.getElementById("cAnuncio"),
@@ -78,9 +110,50 @@
     cEnvioGratis: document.getElementById("cEnvioGratis"),
     cMostrarBs: document.getElementById("cMostrarBs"),
     cUsarBcvAuto: document.getElementById("cUsarBcvAuto"),
+    cPersonalizadoActivo: document.getElementById("cPersonalizadoActivo"),
+    cPersonalizadoTitulo: document.getElementById("cPersonalizadoTitulo"),
+    cPersonalizadoTexto: document.getElementById("cPersonalizadoTexto"),
     cMensajeIntro: document.getElementById("cMensajeIntro"),
+    cAnalyticsWebhook: document.getElementById("cAnalyticsWebhook"),
     downloadConfigBtn: document.getElementById("downloadConfigBtn"),
     copyConfigBtn: document.getElementById("copyConfigBtn"),
+
+    refreshAnalyticsBtn: document.getElementById("refreshAnalyticsBtn"),
+    exportOrdersCsvBtn: document.getElementById("exportOrdersCsvBtn"),
+    kpiVisits: document.getElementById("kpiVisits"),
+    kpiAvgDuration: document.getElementById("kpiAvgDuration"),
+    kpiSearches: document.getElementById("kpiSearches"),
+    kpiOrdersTotal: document.getElementById("kpiOrdersTotal"),
+    calPrevBtn: document.getElementById("calPrevBtn"),
+    calNextBtn: document.getElementById("calNextBtn"),
+    calMonthLabel: document.getElementById("calMonthLabel"),
+    calendarDays: document.getElementById("calendarDays"),
+    calAllDaysBtn: document.getElementById("calAllDaysBtn"),
+    calTodayBtn: document.getElementById("calTodayBtn"),
+    ordersDateLabel: document.getElementById("ordersDateLabel"),
+    toggleManualOrderBtn: document.getElementById("toggleManualOrderBtn"),
+    manualOrderForm: document.getElementById("manualOrderForm"),
+    mCliente: document.getElementById("mCliente"),
+    mFecha: document.getElementById("mFecha"),
+    mTotalUsd: document.getElementById("mTotalUsd"),
+    mDetalle: document.getElementById("mDetalle"),
+    mEntrega: document.getElementById("mEntrega"),
+    cancelManualOrderBtn: document.getElementById("cancelManualOrderBtn"),
+    ordersList: document.getElementById("ordersList"),
+    topSearchesList: document.getElementById("topSearchesList"),
+    topProductsList: document.getElementById("topProductsList"),
+    topCategoriesList: document.getElementById("topCategoriesList"),
+    deviceBreakdown: document.getElementById("deviceBreakdown"),
+    clearAnalyticsBtn: document.getElementById("clearAnalyticsBtn"),
+    visitsTableBody: document.getElementById("visitsTableBody"),
+
+    ghRepo: document.getElementById("ghRepo"),
+    ghBranch: document.getElementById("ghBranch"),
+    ghToken: document.getElementById("ghToken"),
+    ghRemember: document.getElementById("ghRemember"),
+    publishProductsGhBtn: document.getElementById("publishProductsGhBtn"),
+    publishConfigGhBtn: document.getElementById("publishConfigGhBtn"),
+    ghStatus: document.getElementById("ghStatus"),
     toast: document.getElementById("toast")
   };
 
@@ -103,12 +176,51 @@
   }
 
   function slugify(str) {
-    return String(str || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || `prenda-${Date.now()}`;
+    return (
+      String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || `prenda-${Date.now()}`
+    );
+  }
+
+  // Autenticación
+  function unlockPanel() {
+    el.authGate.hidden = true;
+    el.adminApp.hidden = false;
+    try {
+      sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function lockPanel() {
+    try {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // Ignorar
+    }
+    el.adminApp.hidden = true;
+    el.authGate.hidden = false;
+    el.authPassword.value = "";
+    el.authError.hidden = true;
+    el.authPassword.focus();
+  }
+
+  function checkInitialAuth() {
+    try {
+      if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+        unlockPanel();
+        return;
+      }
+    } catch {
+      // Ignorar
+    }
+    el.authGate.hidden = false;
+    el.adminApp.hidden = true;
   }
 
   function loadInitialProducts() {
@@ -132,8 +244,8 @@
     }
   }
 
-  function downloadFile(filename, content) {
-    const blob = new Blob([content], { type: "text/javascript;charset=utf-8" });
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || "text/javascript;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -146,15 +258,15 @@
 
   function buildProductsJs() {
     return `/**
- * Lista de productos del catálogo.
- * Generado desde admin.html. Reemplaza este archivo en tu repositorio de GitHub.
+ * Catálogo oficial de franelas VÉRTICE.
+ * Generado desde el Panel de Desarrollador.
  */
 window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
   }
 
   function readConfigFromForm() {
     return {
-      nombre: el.cNombre.value.trim() || "Mi Tienda",
+      nombre: el.cNombre.value.trim() || "VÉRTICE",
       subtitulo: el.cSubtitulo.value.trim(),
       anuncio: el.cAnuncio.value.trim(),
       whatsapp: el.cWhatsapp.value.replace(/\D/g, ""),
@@ -170,6 +282,13 @@ window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
       tasaBs: Number(el.cTasaBs.value) || 0,
       tasaBsFecha: state.config.tasaBsFecha || "",
       envioGratisDesde: Number(el.cEnvioGratis.value) || 0,
+      personalizadoActivo: el.cPersonalizadoActivo.checked,
+      personalizadoTitulo:
+        el.cPersonalizadoTitulo.value.trim() || "¿Quieres un diseño único? Personalizamos tu prenda",
+      personalizadoTexto:
+        el.cPersonalizadoTexto.value.trim() ||
+        "Tú mandas: elige el estampado, tamaño del diseño, color, tipo de tela, talla y la cantidad que necesites.",
+      analyticsWebhookUrl: el.cAnalyticsWebhook.value.trim(),
       mensajeIntro: el.cMensajeIntro.value.trim() || "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:"
     };
   }
@@ -177,15 +296,15 @@ window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
   function buildConfigJs() {
     const cfg = readConfigFromForm();
     return `/**
- * Configuración principal de la tienda.
- * Generado desde admin.html. Reemplaza este archivo en tu repositorio de GitHub.
+ * Configuración principal de VÉRTICE.
+ * Generado desde el Panel de Desarrollador.
  */
 window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   }
 
   function fillConfigForm() {
     const c = state.config;
-    el.cNombre.value = c.nombre || "";
+    el.cNombre.value = c.nombre || "VÉRTICE";
     el.cSubtitulo.value = c.subtitulo || "";
     el.cAnuncio.value = c.anuncio || "";
     el.cWhatsapp.value = c.whatsapp || "";
@@ -199,6 +318,13 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     el.cEnvioGratis.value = c.envioGratisDesde ?? 0;
     el.cMostrarBs.checked = Boolean(c.mostrarBs);
     el.cUsarBcvAuto.checked = c.usarTasaBcvAutomatica !== false;
+    el.cPersonalizadoActivo.checked = c.personalizadoActivo !== false;
+    el.cPersonalizadoTitulo.value =
+      c.personalizadoTitulo || "¿Quieres un diseño único? Personalizamos tu prenda";
+    el.cPersonalizadoTexto.value =
+      c.personalizadoTexto ||
+      "Tú mandas: elige el estampado, tamaño del diseño, color, tipo de tela, talla y la cantidad que necesites.";
+    el.cAnalyticsWebhook.value = c.analyticsWebhookUrl || "";
     el.cMensajeIntro.value = c.mensajeIntro || "";
   }
 
@@ -207,7 +333,9 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     el.sizeCheckGrid.innerHTML = allSizes
       .map(
         (s) =>
-          `<button type="button" class="size-chip ${state.selectedSizes.includes(s) ? "active" : ""}" data-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`
+          `<button type="button" class="size-chip ${state.selectedSizes.includes(s) ? "active" : ""}" data-size="${escapeHtml(
+            s
+          )}">${escapeHtml(s)}</button>`
       )
       .join("");
   }
@@ -227,13 +355,17 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
 
   function renderStats() {
     const total = state.products.length;
-    const avail = state.products.filter((p) => p.disponible !== false).length;
+    const hiddenCount = state.products.filter((p) => p.oculto).length;
+    const visibleCount = total - hiddenCount;
+    const soldOutCount = state.products.filter((p) => p.disponible === false).length;
     const cats = new Set(state.products.map((p) => p.categoria).filter(Boolean));
+
     el.statTotal.textContent = String(total);
-    el.statAvailable.textContent = String(avail);
-    el.statSoldOut.textContent = String(total - avail);
-    el.statCategories.textContent = String(cats.size);
+    el.statVisible.textContent = String(visibleCount);
+    el.statHidden.textContent = String(hiddenCount);
+    el.statSoldOut.textContent = String(soldOutCount);
     el.listCount.textContent = String(total);
+
     el.categorySuggestions.innerHTML = [...cats]
       .map((c) => `<option value="${escapeHtml(c)}"></option>`)
       .join("");
@@ -248,19 +380,23 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   }
 
   function renderLivePreview() {
-    const nombre = el.pNombre.value.trim() || "Nombre de la prenda";
-    const categoria = el.pCategoria.value.trim() || "Categoría";
+    const nombre = el.pNombre.value.trim() || "Nombre de la franela";
+    const categoria = el.pCategoria.value.trim() || "Artista";
     const precio = Number(el.pPrecio.value) || 0;
     const precioAnt = Number(el.pPrecioAnt.value) || 0;
     const disponible = el.pDisponible.checked;
-    const badge = !disponible ? "Agotado" : el.pEtiqueta.value;
-    const badgeClass = getBadgeClass(badge, disponible);
-    const imagen = el.pImagen.value.trim() || PLACEHOLDER_SVG;
+    const oculto = el.pOculto.checked;
+    const badge = oculto ? "Oculto" : !disponible ? "Agotado" : el.pEtiqueta.value;
+    const badgeClass = oculto ? "agotado" : getBadgeClass(badge, disponible);
+    const imagen = state.previewDataUrl || el.pImagen.value.trim() || PLACEHOLDER_SVG;
     const symbol = (state.config && state.config.simboloMoneda) || "$";
 
     const swatches = state.selectedColors.length
       ? `<div class="product-swatches">${state.selectedColors
-          .map((c) => `<span class="swatch-dot" style="background:${escapeHtml(c.hex)}" title="${escapeHtml(c.nombre)}"></span>`)
+          .map(
+            (c) =>
+              `<span class="swatch-dot" style="background:${escapeHtml(c.hex)}" title="${escapeHtml(c.nombre)}"></span>`
+          )
           .join("")}</div>`
       : "";
 
@@ -293,22 +429,27 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   function renderProductList() {
     const q = state.filter.trim().toLowerCase();
     const symbol = (state.config && state.config.simboloMoneda) || "$";
+
     const items = state.products.filter((p) => {
+      if (state.statusFilter === "visible" && p.oculto) return false;
+      if (state.statusFilter === "hidden" && !p.oculto) return false;
+      if (state.statusFilter === "soldout" && p.disponible !== false) return false;
       if (!q) return true;
       return `${p.nombre} ${p.categoria} ${p.id}`.toLowerCase().includes(q);
     });
 
     if (!items.length) {
-      el.adminProductList.innerHTML = `<p style="color:var(--ink-muted);margin:0;">No hay prendas que mostrar.</p>`;
+      el.adminProductList.innerHTML = `<p style="color:var(--ink-muted);margin:0;">No hay prendas que coincidan con el filtro.</p>`;
       return;
     }
 
     el.adminProductList.innerHTML = items
       .map((p) => {
         const available = p.disponible !== false;
+        const hidden = Boolean(p.oculto);
         const sizes = Array.isArray(p.tallas) && p.tallas.length ? p.tallas.join(", ") : "Sin tallas";
         return `
-          <div class="admin-row">
+          <div class="admin-row ${hidden ? "is-hidden-item" : ""}">
             <div class="admin-row-img">
               <img src="${escapeHtml(p.imagen || PLACEHOLDER_SVG)}" alt="${escapeHtml(p.nombre)}" />
             </div>
@@ -317,14 +458,18 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
                 <strong>
                   ${escapeHtml(p.nombre)}
                   <span class="status-pill ${available ? "ok" : "off"}">${available ? "Disponible" : "Agotado"}</span>
+                  ${hidden ? `<span class="status-pill hidden-tag">Oculto</span>` : ""}
                 </strong>
                 <div class="admin-row-meta">
                   ${escapeHtml(p.categoria)} · ${symbol}${Number(p.precio).toFixed(2)} · Tallas: ${escapeHtml(sizes)}
                 </div>
               </div>
               <div class="admin-row-actions">
+                <button type="button" class="mini-btn" data-action="up" data-id="${escapeHtml(p.id)}" title="Subir orden">↑</button>
+                <button type="button" class="mini-btn" data-action="down" data-id="${escapeHtml(p.id)}" title="Bajar orden">↓</button>
                 <button type="button" class="mini-btn" data-action="edit" data-id="${escapeHtml(p.id)}">Editar</button>
-                <button type="button" class="mini-btn" data-action="toggle" data-id="${escapeHtml(p.id)}">${available ? "Marcar agotado" : "Activar"}</button>
+                <button type="button" class="mini-btn" data-action="hide" data-id="${escapeHtml(p.id)}">${hidden ? "Mostrar" : "Ocultar"}</button>
+                <button type="button" class="mini-btn" data-action="toggle" data-id="${escapeHtml(p.id)}">${available ? "Agotar" : "Activar"}</button>
                 <button type="button" class="mini-btn" data-action="duplicate" data-id="${escapeHtml(p.id)}">Duplicar</button>
                 <button type="button" class="mini-btn danger" data-action="delete" data-id="${escapeHtml(p.id)}">Eliminar</button>
               </div>
@@ -340,11 +485,13 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
 
   function resetForm() {
     state.editingId = null;
+    state.previewDataUrl = "";
     el.productForm.reset();
     el.pDisponible.checked = true;
     el.pDestacado.checked = false;
-    state.selectedSizes = ["S", "M", "L"];
-    state.selectedColors = [];
+    el.pOculto.checked = false;
+    state.selectedSizes = ["S", "M", "L", "XL"];
+    state.selectedColors = [{ nombre: "Negra", hex: "#141416" }];
     el.formHeading.textContent = "Agregar nueva prenda";
     el.saveProductBtn.textContent = "Agregar al catálogo";
     el.resetFormBtn.hidden = true;
@@ -355,6 +502,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
 
   function loadProductIntoForm(product) {
     state.editingId = product.id;
+    state.previewDataUrl = "";
     el.pNombre.value = product.nombre || "";
     el.pCategoria.value = product.categoria || "";
     el.pPrecio.value = product.precio ?? "";
@@ -368,6 +516,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     el.pDesc.value = product.descripcion || "";
     el.pDisponible.checked = product.disponible !== false;
     el.pDestacado.checked = Boolean(product.destacado);
+    el.pOculto.checked = Boolean(product.oculto);
     state.selectedSizes = Array.isArray(product.tallas) ? [...product.tallas] : [];
     state.selectedColors = Array.isArray(product.colores)
       ? product.colores.map((c) => ({ nombre: c.nombre, hex: c.hex }))
@@ -400,7 +549,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     const imagen = el.pImagen.value.trim();
 
     if (!nombre || !categoria || !imagen || Number.isNaN(precio) || precio <= 0) {
-      showToast("Completa nombre, categoría, precio e imagen");
+      showToast("Completa nombre, artista/categoría, precio e imagen");
       return;
     }
 
@@ -424,16 +573,17 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       tallas: [...state.selectedSizes],
       colores: state.selectedColors.map((c) => ({ nombre: c.nombre, hex: c.hex })),
       disponible: el.pDisponible.checked,
-      destacado: el.pDestacado.checked
+      destacado: el.pDestacado.checked,
+      oculto: el.pOculto.checked
     };
 
     if (state.editingId) {
       const idx = state.products.findIndex((p) => p.id === state.editingId);
       if (idx !== -1) state.products[idx] = payload;
-      showToast("Prenda actualizada (recuerda descargar productos.js)");
+      showToast("Prenda actualizada");
     } else {
       state.products.unshift(payload);
-      showToast("Prenda agregada (recuerda descargar productos.js)");
+      showToast("Prenda agregada al listado");
     }
 
     saveDraft();
@@ -442,7 +592,393 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     resetForm();
   }
 
+  function loadStorageJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveStorageJson(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}m ${rem}s`;
+  }
+
+  function renderMetricBars(container, mapObj, emptyMsg, suffix) {
+    const entries = Object.entries(mapObj || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 7);
+    if (!entries.length) {
+      container.innerHTML = `<p style="color:var(--ink-muted);font-size:0.82rem;margin:0;">${escapeHtml(emptyMsg)}</p>`;
+      return;
+    }
+    const max = entries[0][1] || 1;
+    container.innerHTML = entries
+      .map(
+        ([label, count]) => `
+        <div class="metric-bar-item">
+          <div class="metric-bar-head">
+            <span>${escapeHtml(label)}</span>
+            <strong>${count}${suffix || ""}</strong>
+          </div>
+          <div class="metric-bar-track">
+            <div class="metric-bar-fill" style="width:${Math.max(8, Math.round((count / max) * 100))}%"></div>
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function renderCalendar(orders) {
+    const monthNames = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    el.calMonthLabel.textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+
+    const countsByDate = {};
+    orders.forEach((o) => {
+      if (o.date) countsByDate[o.date] = (countsByDate[o.date] || 0) + 1;
+    });
+
+    const firstDay = new Date(state.calYear, state.calMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+    const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+
+    let html = "";
+    for (let i = 0; i < startOffset; i += 1) {
+      html += `<div class="cal-day empty"></div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const dateStr = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const count = countsByDate[dateStr] || 0;
+      const classes = [
+        "cal-day",
+        dateStr === todayStr ? "today" : "",
+        state.selectedOrderDate === dateStr ? "selected" : "",
+        count > 0 ? "has-orders" : ""
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      html += `
+        <button type="button" class="${classes}" data-cal-date="${dateStr}">
+          <span>${d}</span>
+          ${count > 0 ? `<span class="cal-count">${count}</span>` : ""}
+        </button>`;
+    }
+    el.calendarDays.innerHTML = html;
+  }
+
+  function renderOrders(orders) {
+    const filtered = state.selectedOrderDate
+      ? orders.filter((o) => o.date === state.selectedOrderDate)
+      : orders;
+
+    el.ordersDateLabel.textContent = state.selectedOrderDate
+      ? `Pedidos del ${state.selectedOrderDate} (${filtered.length})`
+      : `Mostrando todos los pedidos (${filtered.length})`;
+
+    if (!filtered.length) {
+      el.ordersList.innerHTML = `<p style="color:var(--ink-muted);margin:0;font-size:0.86rem;">No hay pedidos registrados${
+        state.selectedOrderDate ? " para este día" : ""
+      }.</p>`;
+      return;
+    }
+
+    const statuses = ["Pendiente", "Confirmado", "Entregado", "Cancelado"];
+    el.ordersList.innerHTML = filtered
+      .map((o) => {
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items
+              .map(
+                (i) =>
+                  `${i.cantidad}x ${i.nombre}${i.talla ? ` (${i.talla})` : ""}${i.color ? ` [${i.color}]` : ""}`
+              )
+              .join(" · ")
+          : o.detalle || o.notas || "Consulta personalizada";
+        const timeStr = o.createdAt
+          ? new Date(o.createdAt).toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })
+          : "";
+
+        return `
+          <div class="order-row">
+            <div class="order-row-top">
+              <div>
+                <span class="order-id-tag">${escapeHtml(o.id || "PED")}</span>
+                <span class="order-type-pill">${escapeHtml(o.tipo || "Catálogo")}</span>
+                <strong style="margin-left:8px;">${escapeHtml(o.cliente || "Cliente")}</strong>
+              </div>
+              <span class="order-row-meta">${escapeHtml(o.date || "")} ${escapeHtml(timeStr)}</span>
+            </div>
+            <div class="order-row-items">${escapeHtml(itemsText)}</div>
+            <div class="order-row-meta">
+              ${o.entrega ? `Entrega: <strong>${escapeHtml(o.entrega)}</strong>` : ""}
+              ${o.direccion ? ` · ${escapeHtml(o.direccion)}` : ""}
+              ${o.telefono ? ` · Tel: ${escapeHtml(o.telefono)}` : ""}
+              ${o.notas && Array.isArray(o.items) && o.items.length ? ` · Notas: ${escapeHtml(o.notas)}` : ""}
+            </div>
+            <div class="order-row-bottom">
+              <div>
+                <strong>$${Number(o.totalUsd || 0).toFixed(2)}</strong>
+                ${
+                  Number(o.totalBs) > 0
+                    ? `<span class="order-row-meta"> (Bs. ${Number(o.totalBs).toLocaleString("es-VE", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                      })})</span>`
+                    : ""
+                }
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select class="order-status-select" data-order-status="${escapeHtml(o.id)}" aria-label="Estado del pedido">
+                  ${statuses
+                    .map(
+                      (st) =>
+                        `<option value="${st}" ${o.estado === st ? "selected" : ""}>${st}</option>`
+                    )
+                    .join("")}
+                </select>
+                <button type="button" class="mini-btn danger" data-delete-order="${escapeHtml(o.id)}">Eliminar</button>
+              </div>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function renderAnalyticsDashboard() {
+    const store = loadStorageJson(ANALYTICS_KEY, {
+      visits: [],
+      searchCounts: {},
+      categoryCounts: {},
+      productViews: {},
+      productCartAdds: {}
+    });
+    const orders = loadStorageJson(ORDERS_KEY, []);
+
+    const visits = Array.isArray(store.visits) ? store.visits : [];
+    const totalVisits = visits.length;
+    const avgSec = totalVisits
+      ? Math.round(visits.reduce((s, v) => s + (Number(v.durationSec) || 0), 0) / totalVisits)
+      : 0;
+    const totalSearches = Object.values(store.searchCounts || {}).reduce((s, n) => s + Number(n || 0), 0);
+    const totalSalesUsd = orders
+      .filter((o) => o.estado !== "Cancelado")
+      .reduce((s, o) => s + (Number(o.totalUsd) || 0), 0);
+
+    el.kpiVisits.textContent = String(totalVisits);
+    el.kpiAvgDuration.textContent = formatDuration(avgSec);
+    el.kpiSearches.textContent = String(totalSearches);
+    el.kpiOrdersTotal.textContent = `${orders.length} · $${totalSalesUsd.toFixed(2)}`;
+
+    renderCalendar(orders);
+    renderOrders(orders);
+
+    renderMetricBars(el.topSearchesList, store.searchCounts, "Aún no hay búsquedas registradas.", " búsquedas");
+
+    // Combinar vistas + agregados al carrito para productos
+    const combinedProducts = {};
+    Object.entries(store.productViews || {}).forEach(([k, v]) => {
+      combinedProducts[k] = Number(v || 0);
+    });
+    Object.entries(store.productCartAdds || {}).forEach(([k, v]) => {
+      combinedProducts[`${k} (al carrito)`] = Number(v || 0);
+    });
+    renderMetricBars(el.topProductsList, combinedProducts, "Aún no hay interacciones con prendas.", "");
+
+    renderMetricBars(el.topCategoriesList, store.categoryCounts, "Aún no hay filtros por artista.", " clics");
+
+    const mobileCount = visits.filter((v) => v.device === "Móvil").length;
+    const pcCount = totalVisits - mobileCount;
+    el.deviceBreakdown.innerHTML = `
+      <span class="device-chip">Móvil: ${mobileCount}</span>
+      <span class="device-chip">PC: ${pcCount}</span>
+    `;
+
+    if (!visits.length) {
+      el.visitsTableBody.innerHTML = `<tr><td colspan="6" style="color:var(--ink-muted);">Sin visitas registradas todavía en este navegador.</td></tr>`;
+    } else {
+      el.visitsTableBody.innerHTML = visits
+        .slice(0, 25)
+        .map((v) => {
+          const dt = v.startedAt
+            ? new Date(v.startedAt).toLocaleString("es-VE", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit"
+              })
+            : v.date || "-";
+          const searchesStr = Array.isArray(v.searches) && v.searches.length ? v.searches.join(", ") : "—";
+          return `
+            <tr>
+              <td>${escapeHtml(dt)}</td>
+              <td>${formatDuration(v.durationSec)}</td>
+              <td>${escapeHtml(v.device || "-")}</td>
+              <td>${escapeHtml(searchesStr)}</td>
+              <td>${Number(v.viewedCount || 0)}</td>
+              <td>${v.ordered ? "<strong>Sí</strong>" : "No"}</td>
+            </tr>`;
+        })
+        .join("");
+    }
+  }
+
+  function exportOrdersCsv() {
+    const orders = loadStorageJson(ORDERS_KEY, []);
+    if (!orders.length) {
+      showToast("No hay pedidos para exportar");
+      return;
+    }
+    const headers = ["ID", "Fecha", "Tipo", "Cliente", "Telefono", "Entrega", "Direccion", "Total USD", "Total Bs", "Estado", "Detalle"];
+    const rows = orders.map((o) => {
+      const detail = Array.isArray(o.items) && o.items.length
+        ? o.items.map((i) => `${i.cantidad}x ${i.nombre} (${i.talla || ""})`).join("; ")
+        : o.detalle || o.notas || "";
+      return [
+        o.id, o.date, o.tipo, o.cliente, o.telefono, o.entrega, o.direccion,
+        Number(o.totalUsd || 0).toFixed(2), Number(o.totalBs || 0).toFixed(2), o.estado, detail
+      ]
+        .map((val) => `"${String(val || "").replace(/"/g, '""')}"`)
+        .join(",");
+    });
+    downloadFile(
+      `vertice-pedidos-${new Date().toISOString().slice(0, 10)}.csv`,
+      "\uFEFF" + [headers.join(","), ...rows].join("\n"),
+      "text/csv;charset=utf-8"
+    );
+    showToast("CSV de pedidos descargado");
+  }
+
+  // Publicación directa a GitHub REST API
+  function loadGhSettings() {
+    try {
+      const raw = localStorage.getItem(GH_SETTINGS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.repo) el.ghRepo.value = parsed.repo;
+      if (parsed.branch) el.ghBranch.value = parsed.branch;
+      if (parsed.token) el.ghToken.value = parsed.token;
+      el.ghRemember.checked = true;
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function saveGhSettings() {
+    try {
+      if (el.ghRemember.checked) {
+        localStorage.setItem(
+          GH_SETTINGS_KEY,
+          JSON.stringify({
+            repo: el.ghRepo.value.trim(),
+            branch: el.ghBranch.value.trim() || "main",
+            token: el.ghToken.value.trim()
+          })
+        );
+      } else {
+        localStorage.removeItem(GH_SETTINGS_KEY);
+      }
+    } catch {
+      // Ignorar
+    }
+  }
+
+  function toBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    bytes.forEach((b) => (bin += String.fromCharCode(b)));
+    return btoa(bin);
+  }
+
+  async function publishFileToGitHub(path, contentText) {
+    const repo = el.ghRepo.value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "");
+    const branch = el.ghBranch.value.trim() || "main";
+    const token = el.ghToken.value.trim();
+
+    if (!repo || !repo.includes("/") || !token) {
+      el.ghStatus.textContent = "Completa Usuario/Repositorio y tu GitHub Token.";
+      el.ghStatus.className = "gh-status error";
+      el.ghStatus.hidden = false;
+      return;
+    }
+
+    saveGhSettings();
+    el.ghStatus.textContent = `Publicando ${path} en ${repo}...`;
+    el.ghStatus.className = "gh-status";
+    el.ghStatus.hidden = false;
+
+    const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json"
+    };
+
+    try {
+      let sha = undefined;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          message: `Actualizar ${path} desde Panel VÉRTICE`,
+          content: toBase64Utf8(contentText),
+          branch,
+          sha
+        })
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || `Error HTTP ${putRes.status}`);
+      }
+
+      el.ghStatus.textContent = `¡${path} publicado en GitHub! Tu página se actualizará en ~1 minuto.`;
+      el.ghStatus.className = "gh-status";
+      showToast(`${path} publicado en GitHub`);
+    } catch (err) {
+      el.ghStatus.textContent = `No se pudo publicar ${path}: ${err.message}`;
+      el.ghStatus.className = "gh-status error";
+    }
+  }
+
   function bindEvents() {
+    el.authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (el.authPassword.value.trim() === ACCESS_PIN) {
+        el.authError.hidden = true;
+        unlockPanel();
+      } else {
+        el.authError.hidden = false;
+        el.authPassword.select();
+      }
+    });
+
+    el.lockPanelBtn.addEventListener("click", lockPanel);
+
     // Pestañas
     el.tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -455,10 +991,220 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         el.panels.forEach((p) => {
           p.hidden = p.id !== `tab-${target}`;
         });
+        if (target === "analiticas") {
+          renderAnalyticsDashboard();
+        }
       });
     });
 
-    // Live preview
+    // Eventos de Analíticas, Calendario y Pedidos
+    el.refreshAnalyticsBtn.addEventListener("click", () => {
+      renderAnalyticsDashboard();
+      showToast("Datos actualizados");
+    });
+
+    el.exportOrdersCsvBtn.addEventListener("click", exportOrdersCsv);
+
+    el.calPrevBtn.addEventListener("click", () => {
+      state.calMonth -= 1;
+      if (state.calMonth < 0) {
+        state.calMonth = 11;
+        state.calYear -= 1;
+      }
+      renderAnalyticsDashboard();
+    });
+
+    el.calNextBtn.addEventListener("click", () => {
+      state.calMonth += 1;
+      if (state.calMonth > 11) {
+        state.calMonth = 0;
+        state.calYear += 1;
+      }
+      renderAnalyticsDashboard();
+    });
+
+    el.calTodayBtn.addEventListener("click", () => {
+      const today = new Date();
+      state.calYear = today.getFullYear();
+      state.calMonth = today.getMonth();
+      state.selectedOrderDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}-${String(today.getDate()).padStart(2, "0")}`;
+      renderAnalyticsDashboard();
+    });
+
+    el.calAllDaysBtn.addEventListener("click", () => {
+      state.selectedOrderDate = "";
+      renderAnalyticsDashboard();
+    });
+
+    el.calendarDays.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cal-date]");
+      if (!btn) return;
+      const clickedDate = btn.dataset.calDate;
+      state.selectedOrderDate = state.selectedOrderDate === clickedDate ? "" : clickedDate;
+      renderAnalyticsDashboard();
+    });
+
+    el.toggleManualOrderBtn.addEventListener("click", () => {
+      el.manualOrderForm.hidden = !el.manualOrderForm.hidden;
+      if (!el.manualOrderForm.hidden && !el.mFecha.value) {
+        const d = new Date();
+        el.mFecha.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate()
+        ).padStart(2, "0")}`;
+      }
+    });
+
+    el.cancelManualOrderBtn.addEventListener("click", () => {
+      el.manualOrderForm.hidden = true;
+      el.manualOrderForm.reset();
+    });
+
+    el.manualOrderForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cliente = el.mCliente.value.trim();
+      const fecha = el.mFecha.value;
+      const totalUsd = Number(el.mTotalUsd.value);
+      if (!cliente || !fecha || Number.isNaN(totalUsd)) {
+        showToast("Completa cliente, fecha y monto USD");
+        return;
+      }
+      const orders = loadStorageJson(ORDERS_KEY, []);
+      orders.unshift({
+        id: `PED-${Date.now().toString().slice(-6)}`,
+        createdAt: new Date().toISOString(),
+        date: fecha,
+        tipo: "Manual",
+        cliente,
+        telefono: "",
+        entrega: el.mEntrega.value.trim(),
+        direccion: "",
+        detalle: el.mDetalle.value.trim(),
+        items: [],
+        totalUsd,
+        totalBs: totalUsd * (Number(state.config.tasaBs) || 0),
+        estado: "Confirmado"
+      });
+      saveStorageJson(ORDERS_KEY, orders);
+      el.manualOrderForm.reset();
+      el.manualOrderForm.hidden = true;
+      renderAnalyticsDashboard();
+      showToast("Pedido registrado en el calendario");
+    });
+
+    el.ordersList.addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-order-status]");
+      if (!sel) return;
+      const orders = loadStorageJson(ORDERS_KEY, []);
+      const idx = orders.findIndex((o) => o.id === sel.dataset.orderStatus);
+      if (idx !== -1) {
+        orders[idx].estado = sel.value;
+        saveStorageJson(ORDERS_KEY, orders);
+        renderAnalyticsDashboard();
+        showToast(`Estado actualizado a ${sel.value}`);
+      }
+    });
+
+    el.ordersList.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-delete-order]");
+      if (!delBtn) return;
+      if (!confirm("¿Eliminar este registro de pedido?")) return;
+      const orders = loadStorageJson(ORDERS_KEY, []).filter((o) => o.id !== delBtn.dataset.deleteOrder);
+      saveStorageJson(ORDERS_KEY, orders);
+      renderAnalyticsDashboard();
+      showToast("Pedido eliminado");
+    });
+
+    el.clearAnalyticsBtn.addEventListener("click", () => {
+      if (!confirm("¿Reiniciar los contadores de visitas y búsquedas? (Los pedidos se conservan)")) return;
+      localStorage.removeItem(ANALYTICS_KEY);
+      renderAnalyticsDashboard();
+      showToast("Métricas reiniciadas");
+    });
+
+    // Herramientas en lote
+    el.applyBulkPriceBtn.addEventListener("click", () => {
+      const price = Number(el.bulkPriceInput.value);
+      if (Number.isNaN(price) || price <= 0) {
+        showToast("Escribe un precio válido mayor a 0");
+        return;
+      }
+      if (!confirm(`¿Cambiar el precio de las ${state.products.length} franelas a $${price.toFixed(2)}?`)) {
+        return;
+      }
+      state.products.forEach((p) => {
+        p.precio = price;
+      });
+      saveDraft();
+      renderStats();
+      renderProductList();
+      showToast(`Precio actualizado a $${price.toFixed(2)} en todas`);
+    });
+
+    el.showAllBtn.addEventListener("click", () => {
+      state.products.forEach((p) => {
+        p.oculto = false;
+      });
+      saveDraft();
+      renderStats();
+      renderProductList();
+      showToast("Todas las prendas están visibles");
+    });
+
+    el.exportJsonBtn.addEventListener("click", () => {
+      downloadFile(
+        `vertice-respaldo-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(state.products, null, 2),
+        "application/json;charset=utf-8"
+      );
+      showToast("Respaldo JSON descargado");
+    });
+
+    el.importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed)) throw new Error("Formato inválido");
+          state.products = parsed;
+          saveDraft();
+          renderStats();
+          renderProductList();
+          showToast(`Importadas ${parsed.length} prendas`);
+        } catch {
+          showToast("El archivo JSON no es válido");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Imagen local para previsualizar + autollenar ruta
+    el.pImagenFile.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const cleanName = file.name.toLowerCase().replace(/\s+/g, "-");
+      if (!el.pImagen.value.trim()) {
+        el.pImagen.value = `img/${cleanName}`;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.previewDataUrl = String(reader.result || "");
+        renderLivePreview();
+      };
+      reader.readAsDataURL(file);
+      showToast(`Previsualizando ${file.name} (recuerda subirla a img/)`);
+    });
+
+    el.pImagen.addEventListener("input", () => {
+      state.previewDataUrl = "";
+      renderLivePreview();
+    });
+
     el.productForm.addEventListener("input", renderLivePreview);
     el.productForm.addEventListener("change", renderLivePreview);
     el.productForm.addEventListener("submit", handleSaveProduct);
@@ -508,12 +1254,18 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       renderLivePreview();
     });
 
-    // Lista acciones
+    // Filtros lista
+    el.adminStatusFilter.addEventListener("change", (e) => {
+      state.statusFilter = e.target.value;
+      renderProductList();
+    });
+
     el.adminSearchInput.addEventListener("input", (e) => {
       state.filter = e.target.value;
       renderProductList();
     });
 
+    // Acciones por prenda
     el.adminProductList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-action]");
       if (!btn) return;
@@ -522,8 +1274,22 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       const idx = state.products.findIndex((p) => p.id === id);
       if (idx === -1) return;
 
-      if (action === "edit") {
+      if (action === "up" && idx > 0) {
+        [state.products[idx - 1], state.products[idx]] = [state.products[idx], state.products[idx - 1]];
+        saveDraft();
+        renderProductList();
+      } else if (action === "down" && idx < state.products.length - 1) {
+        [state.products[idx + 1], state.products[idx]] = [state.products[idx], state.products[idx + 1]];
+        saveDraft();
+        renderProductList();
+      } else if (action === "edit") {
         loadProductIntoForm(state.products[idx]);
+      } else if (action === "hide") {
+        state.products[idx].oculto = !state.products[idx].oculto;
+        saveDraft();
+        renderStats();
+        renderProductList();
+        showToast(state.products[idx].oculto ? "Prenda ocultada del catálogo" : "Prenda visible en catálogo");
       } else if (action === "toggle") {
         state.products[idx].disponible = state.products[idx].disponible === false;
         saveDraft();
@@ -539,7 +1305,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         renderProductList();
         showToast("Prenda duplicada");
       } else if (action === "delete") {
-        if (confirm(`¿Eliminar "${state.products[idx].nombre}"?`)) {
+        if (confirm(`¿Eliminar definitivamente "${state.products[idx].nombre}"?`)) {
           state.products.splice(idx, 1);
           if (state.editingId === id) resetForm();
           saveDraft();
@@ -550,7 +1316,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       }
     });
 
-    // Exportaciones productos.js
+    // Exportar productos.js
     const doDownloadProducts = () => {
       downloadFile("productos.js", buildProductsJs());
       showToast("Descargado productos.js");
@@ -568,7 +1334,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     });
 
     el.reloadFromFileBtn.addEventListener("click", () => {
-      if (confirm("¿Descartar los cambios locales del panel y recargar la lista actual de productos.js?")) {
+      if (confirm("¿Descartar los cambios locales del panel y recargar productos.js actual?")) {
         localStorage.removeItem(DRAFT_KEY);
         state.products = Array.isArray(window.PRODUCTOS) ? JSON.parse(JSON.stringify(window.PRODUCTOS)) : [];
         resetForm();
@@ -578,7 +1344,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       }
     });
 
-    // Exportaciones config.js
+    // Exportar config.js
     el.downloadConfigBtn.addEventListener("click", () => {
       downloadFile("config.js", buildConfigJs());
       showToast("Descargado config.js");
@@ -592,13 +1358,22 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         showToast("No se pudo copiar automáticamente");
       }
     });
+
+    // Publicación directa GitHub
+    el.publishProductsGhBtn.addEventListener("click", () => {
+      publishFileToGitHub("productos.js", buildProductsJs());
+    });
+    el.publishConfigGhBtn.addEventListener("click", () => {
+      publishFileToGitHub("config.js", buildConfigJs());
+    });
   }
 
+  checkInitialAuth();
   fillConfigForm();
-  renderSizeChips();
-  renderColorChips();
+  loadGhSettings();
+  resetForm();
   renderStats();
   renderProductList();
-  renderLivePreview();
+  renderAnalyticsDashboard();
   bindEvents();
 })();

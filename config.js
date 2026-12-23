@@ -27,5 +27,11 @@ window.TIENDA_CONFIG = {
   tasaBsFecha: "2026-12-23",
   // Coloca un monto mínimo si deseas barra de envío gratis (0 = oculta).
   envioGratisDesde: 0,
+  // Sección comercial de prendas personalizadas
+  personalizadoActivo: true,
+  personalizadoTitulo: "¿Quieres un diseño único? Personalizamos tu prenda",
+  personalizadoTexto: "Tú mandas: elige el estampado, tamaño del diseño, color, tipo de tela, talla y la cantidad que necesites.",
+  // URL opcional de Google Apps Script para centralizar visitas y pedidos desde cualquier dispositivo.
+  analyticsWebhookUrl: "",
   mensajeIntro: "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:"
 };
