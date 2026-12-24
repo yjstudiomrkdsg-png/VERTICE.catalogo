@@ -5,8 +5,8 @@
  */
 window.TIENDA_CONFIG = {
   nombre: "VÉRTICE",
-  subtitulo: "Franelas urbanas & Diseños únicos",
-  anuncio: "Estampado frontal y espalda · Pedidos directos por WhatsApp",
+  subtitulo: "Ropa a tu estilo · Diseños únicos",
+  anuncio: "Prendas para todos los estilos · Pedidos por WhatsApp",
   // Número de WhatsApp en formato internacional (sin "+" ni espacios ni guiones).
   // 04248188581 -> 584248188581
   whatsapp: "584248188581",
@@ -29,9 +29,9 @@ window.TIENDA_CONFIG = {
   envioGratisDesde: 0,
   // Sección comercial de prendas personalizadas
   personalizadoActivo: true,
-  personalizadoTitulo: "¿Quieres un diseño único? Personalizamos tu prenda",
-  personalizadoTexto: "Tú mandas: elige el estampado, tamaño del diseño, color, tipo de tela, talla y la cantidad que necesites.",
+  personalizadoTitulo: "¿Tienes una idea? Creamos una prenda a tu estilo",
+  personalizadoTexto: "Cuéntanos qué tienes en mente: tipo de prenda, diseño, color, talla y cantidad. Juntos le damos forma a tu estilo.",
   // URL opcional de Google Apps Script para centralizar visitas y pedidos desde cualquier dispositivo.
   analyticsWebhookUrl: "",
-  mensajeIntro: "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:"
+  mensajeIntro: "¡Hola VÉRTICE! Quiero pedir estas prendas:"
 };

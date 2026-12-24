@@ -52,7 +52,7 @@
         <div>
           <strong>Control total de tu catálogo</strong>
           <p>
-            Agrega nuevas franelas, modifica precios o descripciones, oculta modelos sin borrarlos y edita la configuración de la tienda. Luego descarga <code>productos.js</code> / <code>config.js</code> o publícalos directo a tu repositorio de GitHub.
+            Agrega prendas de distintos estilos, modifica precios o descripciones, oculta modelos sin borrarlos y edita la configuración de la tienda. Luego descarga <code>productos.js</code> / <code>config.js</code> o publícalos directo a tu repositorio de GitHub.
           </p>
         </div>
         <div class="admin-banner-actions">
@@ -117,12 +117,12 @@
             <form id="productForm" novalidate>
               <div class="form-row-2">
                 <div class="form-field">
-                  <label for="pNombre">Nombre de la franela *</label>
-                  <input type="text" id="pNombre" placeholder="Ej: Feid · Ferxxo Vol. 1" required />
+                  <label for="pNombre">Nombre de la prenda *</label>
+                  <input type="text" id="pNombre" placeholder="Ej: Camiseta gráfica minimalista" required />
                 </div>
                 <div class="form-field">
-                  <label for="pCategoria">Artista / Categoría *</label>
-                  <input type="text" id="pCategoria" list="categorySuggestions" placeholder="Ej: Feid" required />
+                  <label for="pCategoria">Categoría / estilo *</label>
+                  <input type="text" id="pCategoria" list="categorySuggestions" placeholder="Ej: Streetwear, casual, minimalista" required />
                   <datalist id="categorySuggestions"></datalist>
                 </div>
               </div>
@@ -150,7 +150,7 @@
               <div class="form-field">
                 <label for="pImagen">Foto principal (ruta en <code>img/</code> o archivo local) *</label>
                 <div class="image-input-row">
-                  <input type="text" id="pImagen" placeholder="img/nueva-franela.jpg" required />
+                  <input type="text" id="pImagen" placeholder="img/nueva-prenda.jpg" required />
                   <label class="btn btn-secondary btn-sm upload-btn-label" title="Elegir foto desde el teléfono o la computadora">
                     Elegir foto
                     <input type="file" id="pImagenFile" accept="image/jpeg,image/png,image/webp" hidden />
@@ -163,7 +163,7 @@
 
               <div class="form-field">
                 <label for="pImagenesExtra">Fotos adicionales (opcional)</label>
-                <textarea id="pImagenesExtra" rows="2" placeholder="img/nueva-franela-2.jpg&#10;img/nueva-franela-3.jpg"></textarea>
+                <textarea id="pImagenesExtra" rows="2" placeholder="img/nueva-prenda-2.jpg&#10;img/nueva-prenda-3.jpg"></textarea>
                 <label class="btn btn-secondary btn-sm upload-btn-label" title="Elegir varias fotos adicionales">
                   Elegir fotos adicionales
                   <input type="file" id="pImagenesFiles" accept="image/jpeg,image/png,image/webp" multiple hidden />
@@ -483,7 +483,7 @@
             <div class="metric-bars" id="topProductsList"></div>
           </div>
           <div class="admin-card">
-            <h3>Artistas filtrados y dispositivos</h3>
+            <h3>Categorías consultadas y dispositivos</h3>
             <div class="metric-bars" id="topCategoriesList"></div>
             <div class="device-breakdown" id="deviceBreakdown"></div>
           </div>

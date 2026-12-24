@@ -8,8 +8,8 @@
   const config = Object.assign(
     {
       nombre: "VÉRTICE",
-      subtitulo: "Franelas urbanas & Diseños únicos",
-      anuncio: "Estampado frontal y espalda · Pedidos directos por WhatsApp",
+      subtitulo: "Ropa a tu estilo · Diseños únicos",
+      anuncio: "Prendas para todos los estilos · Pedidos por WhatsApp",
       whatsapp: "584248188581",
       whatsappVisible: "+58 424 818 8581",
       instagram: "@vertice",
@@ -23,7 +23,7 @@
       tasaBs: 948.97,
       tasaBsFecha: "",
       envioGratisDesde: 0,
-      mensajeIntro: "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:"
+      mensajeIntro: "¡Hola VÉRTICE! Quiero pedir estas prendas:"
     },
     window.TIENDA_CONFIG || {}
   );
@@ -383,7 +383,7 @@
   }
 
   function applyConfig() {
-    document.title = `${config.nombre} | Catálogo de Franelas`;
+    document.title = `${config.nombre} | Ropa y diseños para tu estilo`;
     el.brandName.textContent = config.nombre;
     el.brandSub.textContent = config.subtitulo;
     el.announcementText.textContent = config.anuncio || "";
@@ -400,7 +400,7 @@
 
     const cleanPhone = sanitizePhone(config.whatsapp);
     const generalWaUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-      `¡Hola ${config.nombre}! Quiero consultar disponibilidad de franelas.`
+      `¡Hola ${config.nombre}! Quiero consultar disponibilidad de prendas.`
     )}`;
     el.footerWhatsAppLink.href = generalWaUrl;
     el.footerWhatsAppLink.textContent = `WhatsApp ${config.whatsappVisible || ""}`.trim();
@@ -412,10 +412,10 @@
       if (config.personalizadoTitulo) el.customPromoTitle.textContent = config.personalizadoTitulo;
       if (config.personalizadoTexto) el.customPromoText.textContent = config.personalizadoTexto;
       const customMsg =
-        `¡Hola ${config.nombre}! Quiero cotizar una prenda personalizada:\n` +
-        `• Estampado / diseño:\n` +
-        `• Tamaño del estampado:\n` +
-        `• Color y tipo de tela:\n` +
+        `¡Hola ${config.nombre}! Quiero cotizar una prenda a mi estilo:\n` +
+        `• Tipo de prenda:\n` +
+        `• Diseño:\n` +
+        `• Color y material:\n` +
         `• Talla:\n` +
         `• Cantidad:`;
       el.customOrderWhatsAppBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(customMsg)}`;
@@ -433,7 +433,7 @@
     updateBcvUI();
   }
 
-  // Categorías por artista
+  // Categorías y estilos disponibles
   function renderCategories() {
     const uniqueCats = ["Todas"];
     products.forEach((p) => {
@@ -834,7 +834,7 @@
       img.addEventListener("error", () => (img.src = PLACEHOLDER_SVG), { once: true });
     });
 
-    el.cartItemCountText.textContent = `${count} ${count === 1 ? "franela" : "franelas"}`;
+    el.cartItemCountText.textContent = `${count} ${count === 1 ? "prenda" : "prendas"}`;
     el.cartSubtotal.textContent = formatMoney(subtotal);
     if (canShowBs()) {
       el.cartBsRow.hidden = false;
@@ -869,7 +869,7 @@
 
   function buildWhatsAppMessage() {
     const lines = [];
-    lines.push(config.mensajeIntro || "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:");
+    lines.push(config.mensajeIntro || "¡Hola VÉRTICE! Quiero pedir estas prendas:");
     lines.push("");
     lines.push(`*Tienda:* ${config.nombre}`);
     lines.push("──────────────────");

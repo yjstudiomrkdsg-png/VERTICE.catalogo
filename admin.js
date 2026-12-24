@@ -268,7 +268,7 @@
 
   function buildProductsJs() {
     return `/**
- * Catálogo oficial de franelas VÉRTICE.
+ * Catálogo de prendas y diseños VÉRTICE.
  * Generado desde el Panel de Desarrollador.
  */
 window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
@@ -299,7 +299,7 @@ window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
         el.cPersonalizadoTexto.value.trim() ||
         "Tú mandas: elige el estampado, tamaño del diseño, color, tipo de tela, talla y la cantidad que necesites.",
       analyticsWebhookUrl: el.cAnalyticsWebhook.value.trim(),
-      mensajeIntro: el.cMensajeIntro.value.trim() || "¡Hola VÉRTICE! Quiero pedir las siguientes franelas:"
+      mensajeIntro: el.cMensajeIntro.value.trim() || "¡Hola VÉRTICE! Quiero pedir estas prendas:"
     };
   }
 
@@ -390,8 +390,8 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   }
 
   function renderLivePreview() {
-    const nombre = el.pNombre.value.trim() || "Nombre de la franela";
-    const categoria = el.pCategoria.value.trim() || "Artista";
+    const nombre = el.pNombre.value.trim() || "Nombre de la prenda";
+    const categoria = el.pCategoria.value.trim() || "Categoría / estilo";
     const precio = Number(el.pPrecio.value) || 0;
     const precioAnt = Number(el.pPrecioAnt.value) || 0;
     const disponible = el.pDisponible.checked;
@@ -582,7 +582,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     const imagen = el.pImagen.value.trim();
 
     if (!nombre || !categoria || !imagen || Number.isNaN(precio) || precio <= 0) {
-      showToast("Completa nombre, artista/categoría, precio e imagen");
+      showToast("Completa nombre, categoría/estilo, precio e imagen");
       return;
     }
 
@@ -836,7 +836,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     });
     renderMetricBars(el.topProductsList, combinedProducts, "Aún no hay interacciones con prendas.", "");
 
-    renderMetricBars(el.topCategoriesList, store.categoryCounts, "Aún no hay filtros por artista.", " clics");
+    renderMetricBars(el.topCategoriesList, store.categoryCounts, "Aún no hay filtros por categoría o estilo.", " clics");
 
     const mobileCount = visits.filter((v) => v.device === "Móvil").length;
     const pcCount = totalVisits - mobileCount;
@@ -1301,7 +1301,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         showToast("Escribe un precio válido mayor a 0");
         return;
       }
-      if (!confirm(`¿Cambiar el precio de las ${state.products.length} franelas a $${price.toFixed(2)}?`)) {
+      if (!confirm(`¿Cambiar el precio de las ${state.products.length} prendas a $${price.toFixed(2)}?`)) {
         return;
       }
       state.products.forEach((p) => {

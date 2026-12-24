@@ -1,5 +1,5 @@
 /* =========================================================
-   VÉRTICE — Streetwear Drop & Cultura Musical
+   VÉRTICE — Ropa y diseños para todos los estilos
    Identidad extraída del logo: Negro #0B0B0D + Azul Cobalto #1700AC
    ========================================================= */
 :root {
@@ -182,7 +182,7 @@ button, input, select, textarea {
   transition: width 0.08s linear;
 }
 
-/* Cinta de artistas en movimiento */
+/* Cinta de estilos en movimiento */
 .artist-marquee {
   background: #0F1014;
   border-top: 1px solid rgba(255, 255, 255, 0.08);

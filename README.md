@@ -1,4 +1,4 @@
-# VÉRTICE — Catálogo de Franelas (GitHub Pages)
+# VÉRTICE — Catálogo de Ropa y Diseños (GitHub Pages)
 
 Catálogo web oficial de **VÉRTICE** con carrito de compras, cálculo automático en bolívares a **tasa oficial BCV del día** y envío de pedidos directo al WhatsApp (`04248188581`).
 
@@ -12,7 +12,7 @@ Catálogo web oficial de **VÉRTICE** con carrito de compras, cálculo automáti
 ├── styles.css        # Estilos VÉRTICE (negro + azul cobalto #1700AC)
 ├── app.js            # Carrito, filtros, tasa BCV en vivo y WhatsApp
 ├── config.js         # Datos de la tienda (WhatsApp, BCV, ubicación)
-├── productos.js      # Las 12 franelas cargadas
+├── productos.js      # Las prendas cargadas en el catálogo
 ├── admin.html        # Panel visual para cambiar precios o sumar diseños
 ├── admin.css         # Estilos del panel
 ├── admin.js          # Exportación de productos.js y config.js
@@ -53,7 +53,7 @@ Para publicar directamente, el usuario necesita permiso de escritura en el repos
 
 ## Notas rápidas
 
-- **Precios:** las 12 franelas tienen `$15.00` como referencia; cámbialos cuando quieras desde `admin.html` o en `productos.js`.
+- **Precios:** las 12 prendas actualmente cargadas tienen `$15.00` como referencia; cámbialos cuando quieras desde `admin.html` o en `productos.js`.
 - **Instagram:** agrega tu usuario y enlace real en `config.js` (`instagram` e `instagramUrl`) para que aparezca en el pie de página.
 - **Tasa BCV:** se actualiza automáticamente al abrir el catálogo (`ve.dolarapi.com` / `rates.dolarvzla.com`). Si no hay conexión, usa la tasa guardada en caché o `tasaBs` en `config.js`.
 - **Pedidos:** llegan directo a tu WhatsApp (`+58 424 818 8581`) sin métodos de pago en el formulario.
