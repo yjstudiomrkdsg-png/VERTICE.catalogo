@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel de Desarrollador | VÉRTICE</title>
+  <title>Panel de administración | VÉRTICE</title>
   <meta name="theme-color" content="#1700AC" />
   <link rel="icon" type="image/png" href="img/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,18 +13,22 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body class="admin-body">
-  <!-- Pantalla de acceso con contraseña -->
+  <!-- Inicio de sesión del administrador -->
   <div class="auth-gate" id="authGate">
     <form class="auth-card" id="authForm" novalidate>
       <img src="img/logo.png" alt="VÉRTICE" class="auth-logo" />
-      <h1>Panel de Desarrollador</h1>
-      <p>Ingresa la contraseña para administrar las prendas, precios, visibilidad y configuración de VÉRTICE.</p>
+      <h1>Administrar VÉRTICE</h1>
+      <p>Inicia sesión con la cuenta autorizada para administrar el catálogo.</p>
       <div class="form-field">
-        <label for="authPassword">Contraseña de acceso</label>
-        <input type="password" id="authPassword" placeholder="•••••" autocomplete="current-password" required autofocus />
-        <span class="field-error" id="authError" hidden>Contraseña incorrecta. Intenta de nuevo.</span>
+        <label for="authEmail">Correo electrónico</label>
+        <input type="email" id="authEmail" autocomplete="username" required autofocus />
       </div>
-      <button type="submit" class="btn btn-accent btn-block">Desbloquear panel</button>
+      <div class="form-field">
+        <label for="authPassword">Contraseña</label>
+        <input type="password" id="authPassword" autocomplete="current-password" required />
+        <span class="field-error" id="authError" role="alert" hidden></span>
+      </div>
+      <button type="submit" class="btn btn-accent btn-block">Iniciar sesión</button>
       <a href="index.html" class="btn-link auth-back">← Volver al catálogo público</a>
     </form>
   </div>
@@ -37,7 +41,7 @@
           <img src="img/logo.png" alt="VÉRTICE" class="brand-logo" />
           <div class="brand-text">
             <span class="brand-name">VÉRTICE</span>
-            <span class="brand-sub">Panel de desarrollador</span>
+            <span class="brand-sub">Panel de administración</span>
           </div>
         </a>
         <div class="header-actions">
@@ -52,8 +56,9 @@
         <div>
           <strong>Control total de tu catálogo</strong>
           <p>
-            Agrega prendas de distintos estilos, modifica precios o descripciones, oculta modelos sin borrarlos y edita la configuración de la tienda. Luego descarga <code>productos.js</code> / <code>config.js</code> o publícalos directo a tu repositorio de GitHub.
+            Administra productos y fotos desde cualquier dispositivo. Los cambios se guardan automáticamente en Supabase y aparecen en el catálogo sin subir archivos a GitHub.
           </p>
+          <p class="catalog-status" id="catalogStatus" role="status" aria-live="polite">Conectando con Supabase…</p>
         </div>
         <div class="admin-banner-actions">
           <button type="button" class="btn btn-accent btn-sm" id="exportProductsTopBtn">Descargar productos.js</button>
@@ -65,7 +70,7 @@
         <button type="button" class="admin-tab active" data-tab="productos" role="tab" aria-selected="true">Prendas</button>
         <button type="button" class="admin-tab" data-tab="analiticas" role="tab" aria-selected="false">Analíticas y Pedidos</button>
         <button type="button" class="admin-tab" data-tab="config" role="tab" aria-selected="false">Configuración</button>
-        <button type="button" class="admin-tab" data-tab="github" role="tab" aria-selected="false">Publicar en GitHub</button>
+        <button type="button" class="admin-tab" data-tab="github" role="tab" aria-selected="false">Respaldo GitHub</button>
       </div>
 
       <!-- TAB 1: PRODUCTOS -->
@@ -148,7 +153,7 @@
               </div>
 
               <div class="form-field">
-                <label for="pImagen">Foto principal (ruta en <code>img/</code> o archivo local) *</label>
+                <label for="pImagen">Foto principal (URL o archivo) *</label>
                 <div class="image-input-row">
                   <input type="text" id="pImagen" placeholder="img/nueva-prenda.jpg" required />
                   <label class="btn btn-secondary btn-sm upload-btn-label" title="Elegir foto desde el teléfono o la computadora">
@@ -157,7 +162,7 @@
                   </label>
                 </div>
                 <small class="field-help">
-                  Elige una foto JPG, PNG o WebP (máximo 8 MB). Al publicar los productos, la foto se subirá automáticamente a <code>img/</code>.
+                  Elige una foto JPG, PNG o WebP (máximo 8 MB). Al guardar la prenda, se almacenará en Supabase.
                 </small>
               </div>
 
@@ -169,7 +174,7 @@
                   <input type="file" id="pImagenesFiles" accept="image/jpeg,image/png,image/webp" multiple hidden />
                 </label>
                 <small class="field-help">
-                  También puedes escribir aquí rutas de imágenes que ya estén en <code>img/</code>. Las fotos seleccionadas quedan en memoria hasta publicarlas; no cierres ni recargues el panel antes.
+                  También puedes escribir URLs de imágenes ya publicadas. Las fotos seleccionadas se suben al guardar la prenda.
                 </small>
               </div>
 
@@ -516,9 +521,9 @@
       <!-- TAB 3: PUBLICAR EN GITHUB -->
       <section id="tab-github" class="admin-tab-panel" hidden>
         <div class="admin-card guide-card">
-          <h2>Publicar cambios directo a GitHub (Opcional)</h2>
+          <h2>Respaldo manual en GitHub (Opcional)</h2>
           <p class="gh-intro">
-            Publica <code>productos.js</code>, <code>config.js</code> y las fotos elegidas directamente en tu repositorio. Para publicar prendas y fotos, conecta un token fino de GitHub con permiso <code>Contents: Read and write</code> limitado a este repositorio.
+            No necesitas GitHub para agregar productos: el catálogo y las fotos se guardan automáticamente en Supabase. Esta pestaña conserva herramientas opcionales para descargar o respaldar archivos.
           </p>
           <p class="gh-intro">
             El dueño del catálogo debe tener permiso de escritura en el repositorio. Si el repositorio sigue en tu cuenta, invítalo una sola vez como colaborador. El PIN del panel no protege el código publicado; las escrituras se autorizan con el token privado de GitHub.
@@ -577,6 +582,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="productos.js"></script>
   <script src="admin.js"></script>
 </body>

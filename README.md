@@ -12,10 +12,13 @@ Catálogo web oficial de **VÉRTICE** con carrito de compras, cálculo automáti
 ├── styles.css        # Estilos VÉRTICE (negro + azul cobalto #1700AC)
 ├── app.js            # Carrito, filtros, tasa BCV en vivo y WhatsApp
 ├── config.js         # Datos de la tienda (WhatsApp, BCV, ubicación)
+├── supabase-config.js # URL del proyecto y clave pública de Supabase
 ├── productos.js      # Las prendas cargadas en el catálogo
-├── admin.html        # Panel visual para cambiar precios o sumar diseños
+├── admin.html        # Panel de administración del catálogo
 ├── admin.css         # Estilos del panel
-├── admin.js          # Exportación de productos.js y config.js
+├── admin.js          # Inicio de sesión, edición y sincronización con Supabase
+├── supabase/
+│   └── catalog-schema.sql # Tablas, RLS y políticas del catálogo
 ├── README.md         # Esta guía
 └── img/              # Logo y fotos optimizadas (sin espacios ni tildes)
     ├── logo.png
@@ -47,9 +50,15 @@ El workflow escucha la rama `main`. Si la rama principal del repositorio tiene o
 
 ## Administrar el catálogo
 
-Desde `admin.html`, el dueño puede crear o editar prendas y elegir fotos desde un teléfono o computadora. Al pulsar **Publicar prendas + fotos a GitHub**, el panel sube las imágenes seleccionadas a `img/` y publica `productos.js`; GitHub Actions vuelve a desplegar el catálogo.
+El catálogo público lee los productos visibles de Supabase. Desde `admin.html`, el dueño inicia sesión y puede agregar, editar, ocultar o eliminar productos. Las fotos seleccionadas desde un teléfono o computadora se suben al bucket público `product-images`, y cada cambio se guarda automáticamente en la base de datos; no hace falta un token de GitHub.
 
-Para publicar directamente, el usuario necesita permiso de escritura en el repositorio y un token fino de GitHub limitado a ese repositorio con permiso **Contents: Read and write**. Si el repositorio está en otra cuenta, invítalo como colaborador. No guardes el token en un dispositivo compartido; también puedes descargar los archivos y subirlos manualmente.
+Para habilitar el acceso del dueño:
+
+1. En Supabase, abre **Authentication → Users** y crea/invita al dueño con su correo.
+2. Copia el UUID de esa cuenta y, en **SQL Editor**, ejecuta `insert into public.catalog_admins (user_id) values ('UUID-DE-LA-CUENTA');` reemplazando el texto entre comillas por el UUID real.
+3. Abre `admin.html` y accede con ese correo y contraseña. Si la tabla aún está vacía, el primer inicio de sesión importa automáticamente los productos de `productos.js`.
+
+La clave de `supabase-config.js` es una clave pública apta para el navegador; las políticas RLS limitan las escrituras a usuarios agregados a `catalog_admins`. Nunca incluyas una clave `service_role` o `sb_secret_` en los archivos del sitio.
 
 ## Notas rápidas
 
@@ -57,4 +66,4 @@ Para publicar directamente, el usuario necesita permiso de escritura en el repos
 - **Instagram:** agrega tu usuario y enlace real en `config.js` (`instagram` e `instagramUrl`) para que aparezca en el pie de página.
 - **Tasa BCV:** se actualiza automáticamente al abrir el catálogo (`ve.dolarapi.com` / `rates.dolarvzla.com`). Si no hay conexión, usa la tasa guardada en caché o `tasaBs` en `config.js`.
 - **Pedidos:** llegan directo a tu WhatsApp (`+58 424 818 8581`) sin métodos de pago en el formulario.
-- **Ocultar enlace al panel:** si no quieres que aparezca el enlace `Panel de productos` en el pie de página público, borra la línea `<li><a href="admin.html">Panel de productos</a></li>` en `index.html`.
+- **Ocultar enlace al panel:** elimina el enlace `Panel de administración` del pie de página en `index.html`.

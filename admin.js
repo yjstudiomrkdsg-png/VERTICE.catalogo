@@ -1,13 +1,9 @@
 /**
- * Panel de Desarrollador VÉRTICE
- * Protegido con contraseña, permite crear, modificar, ocultar/mostrar prendas,
- * ajustar precios en lote, configurar la tienda y exportar o publicar directo a GitHub.
+ * Panel de administración VÉRTICE con autenticación y catálogo en Supabase.
  */
 (function () {
   "use strict";
 
-  const ACCESS_PIN = "27674";
-  const AUTH_SESSION_KEY = "vertice_dev_unlocked_v1";
   const DRAFT_KEY = "vertice_admin_productos_v1";
   const GH_SETTINGS_KEY = "vertice_github_settings_v1";
   const ANALYTICS_KEY = "vertice_analytics_v1";
@@ -19,6 +15,12 @@
     "image/png": "png",
     "image/webp": "webp"
   };
+  const supabaseConfig = window.SUPABASE_CONFIG || {};
+  const supabaseClient =
+    window.supabase && supabaseConfig.url && supabaseConfig.publishableKey
+      ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
+      : null;
+  let catalogSyncQueue = Promise.resolve();
 
   const PLACEHOLDER_SVG =
     "data:image/svg+xml;charset=UTF-8," +
@@ -44,6 +46,7 @@
     previewDataUrl: "",
     pendingImageUploads: new Map(),
     isPublishingProducts: false,
+    catalogReady: false,
     calYear: now.getFullYear(),
     calMonth: now.getMonth(),
     selectedOrderDate: ""
@@ -52,10 +55,12 @@
   const el = {
     authGate: document.getElementById("authGate"),
     authForm: document.getElementById("authForm"),
+    authEmail: document.getElementById("authEmail"),
     authPassword: document.getElementById("authPassword"),
     authError: document.getElementById("authError"),
     adminApp: document.getElementById("adminApp"),
     lockPanelBtn: document.getElementById("lockPanelBtn"),
+    catalogStatus: document.getElementById("catalogStatus"),
 
     tabs: document.querySelectorAll(".admin-tab"),
     panels: document.querySelectorAll(".admin-tab-panel"),
@@ -200,37 +205,88 @@
   function unlockPanel() {
     el.authGate.hidden = true;
     el.adminApp.hidden = false;
-    try {
-      sessionStorage.setItem(AUTH_SESSION_KEY, "1");
-    } catch {
-      // Ignorar
-    }
   }
 
-  function lockPanel() {
-    try {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-    } catch {
-      // Ignorar
+  async function lockPanel() {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+      showToast(`No se pudo cerrar la sesión: ${error.message}`);
+      return;
     }
+    state.catalogReady = false;
     el.adminApp.hidden = true;
     el.authGate.hidden = false;
+    el.authEmail.value = "";
     el.authPassword.value = "";
     el.authError.hidden = true;
-    el.authPassword.focus();
+    el.authEmail.focus();
   }
 
-  function checkInitialAuth() {
-    try {
-      if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
-        unlockPanel();
-        return;
+  function showAuthError(message) {
+    el.authError.textContent = message;
+    el.authError.hidden = false;
+  }
+
+  async function loadCatalogFromSupabase() {
+    const { data, error } = await supabaseClient
+      .from("catalog_products")
+      .select("id, product, sort_order")
+      .order("sort_order", { ascending: true });
+    if (error) throw error;
+
+    if (data.length === 0) {
+      const initialProducts = state.products.map((product) => ({ ...product }));
+      if (initialProducts.length) {
+        const rows = initialProducts.map((product, index) => ({
+          id: String(product.id),
+          product,
+          sort_order: index
+        }));
+        const { error: importError } = await supabaseClient
+          .from("catalog_products")
+          .upsert(rows, { onConflict: "id" });
+        if (importError) throw importError;
       }
-    } catch {
-      // Ignorar
+      state.products = initialProducts;
+    } else {
+      state.products = data.map((row) => row.product);
     }
-    el.authGate.hidden = false;
-    el.adminApp.hidden = true;
+    state.catalogReady = true;
+    writeDraftLocally();
+    setCatalogStatus("Catálogo conectado y sincronizado con Supabase.");
+    renderStats();
+    renderProductList();
+  }
+
+  async function verifyAdminAndLoad(user) {
+    const { data, error } = await supabaseClient
+      .from("catalog_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Esta cuenta todavía no tiene permisos para administrar el catálogo.");
+    await loadCatalogFromSupabase();
+    unlockPanel();
+  }
+
+  async function checkInitialAuth() {
+    if (!supabaseClient) {
+      showAuthError("No se pudo conectar con Supabase. Recarga la página o avisa al administrador del sitio.");
+      return;
+    }
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) {
+      showAuthError(`No se pudo comprobar la sesión: ${error.message}`);
+      return;
+    }
+    if (!data.session) return;
+    try {
+      await verifyAdminAndLoad(data.session.user);
+    } catch (authError) {
+      await supabaseClient.auth.signOut();
+      showAuthError(authError.message);
+    }
   }
 
   function loadInitialProducts() {
@@ -246,12 +302,59 @@
     return Array.isArray(window.PRODUCTOS) ? JSON.parse(JSON.stringify(window.PRODUCTOS)) : [];
   }
 
-  function saveDraft() {
+  function writeDraftLocally() {
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(state.products));
     } catch {
       // Ignorar
     }
+  }
+
+  async function syncCatalogSnapshot(snapshot) {
+    const { data, error } = await supabaseClient.from("catalog_products").select("id");
+    if (error) throw error;
+
+    const productIds = new Set(snapshot.map((product) => String(product.id)));
+    const removedIds = data.map((row) => row.id).filter((id) => !productIds.has(id));
+    if (removedIds.length) {
+      const { error: deleteError } = await supabaseClient
+        .from("catalog_products")
+        .delete()
+        .in("id", removedIds);
+      if (deleteError) throw deleteError;
+    }
+
+    if (snapshot.length) {
+      const rows = snapshot.map((product, index) => ({
+        id: String(product.id),
+        product,
+        sort_order: index
+      }));
+      const { error: upsertError } = await supabaseClient
+        .from("catalog_products")
+        .upsert(rows, { onConflict: "id" });
+      if (upsertError) throw upsertError;
+    }
+  }
+
+  function setCatalogStatus(message, isError) {
+    el.catalogStatus.textContent = message;
+    el.catalogStatus.classList.toggle("error", Boolean(isError));
+  }
+
+  function saveDraft() {
+    writeDraftLocally();
+    if (!state.catalogReady || !supabaseClient) return catalogSyncQueue;
+
+    const snapshot = state.products.map((product) => ({ ...product }));
+    catalogSyncQueue = catalogSyncQueue
+      .then(() => syncCatalogSnapshot(snapshot))
+      .then(() => setCatalogStatus("Cambios guardados en Supabase."))
+      .catch((error) => {
+        console.error("No se pudo guardar el catálogo en Supabase.", error);
+        setCatalogStatus(`No se pudo guardar en la nube: ${error.message}`, true);
+      });
+    return catalogSyncQueue;
   }
 
   function downloadFile(filename, content, mime) {
@@ -269,7 +372,7 @@
   function buildProductsJs() {
     return `/**
  * Catálogo de prendas y diseños VÉRTICE.
- * Generado desde el Panel de Desarrollador.
+ * Generado desde el Panel de administración.
  */
 window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
   }
@@ -307,7 +410,7 @@ window.PRODUCTOS = ${JSON.stringify(state.products, null, 2)};\n`;
     const cfg = readConfigFromForm();
     return `/**
  * Configuración principal de VÉRTICE.
- * Generado desde el Panel de Desarrollador.
+ * Generado desde el Panel de administración.
  */
 window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   }
@@ -574,7 +677,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     return candidate;
   }
 
-  function handleSaveProduct(e) {
+  async function handleSaveProduct(e) {
     e.preventDefault();
     const nombre = el.pNombre.value.trim();
     const categoria = el.pCategoria.value.trim();
@@ -610,19 +713,32 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       oculto: el.pOculto.checked
     };
 
-    if (state.editingId) {
-      const idx = state.products.findIndex((p) => p.id === state.editingId);
-      if (idx !== -1) state.products[idx] = payload;
-      showToast("Prenda actualizada");
-    } else {
-      state.products.unshift(payload);
-      showToast("Prenda agregada al listado");
-    }
+    el.saveProductBtn.disabled = true;
+    try {
+      const wasEditing = Boolean(state.editingId);
+      const productWithUploadedImages = await uploadPendingProductImages(payload);
+      if (state.editingId) {
+        const idx = state.products.findIndex((p) => p.id === state.editingId);
+        if (idx !== -1) state.products[idx] = productWithUploadedImages;
+      } else {
+        state.products.unshift(productWithUploadedImages);
+      }
 
-    saveDraft();
-    renderStats();
-    renderProductList();
-    resetForm();
+      await saveDraft();
+      if (el.catalogStatus.classList.contains("error")) {
+        throw new Error(el.catalogStatus.textContent);
+      }
+
+      renderStats();
+      renderProductList();
+      resetForm();
+      showToast(wasEditing ? "Prenda guardada en la nube" : "Prenda publicada en la nube");
+    } catch (error) {
+      console.error("No se pudo guardar la prenda.", error);
+      showToast(`No se pudo guardar: ${error.message}`);
+    } finally {
+      el.saveProductBtn.disabled = false;
+    }
   }
 
   function loadStorageJson(key, fallback) {
@@ -1049,6 +1165,41 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     return `img/${baseName}-${uniqueSuffix}.${extension}`;
   }
 
+  async function uploadPendingProductImages(product) {
+    const imageMap = new Map();
+    const paths = [...new Set([product.imagen, ...product.imagenes])];
+
+    for (const path of paths) {
+      const pending = state.pendingImageUploads.get(path);
+      if (!pending) continue;
+      if (!supabaseClient || !state.catalogReady) {
+        throw new Error("Inicia sesión en Supabase antes de subir fotos.");
+      }
+
+      const storagePath = path.replace(/^img\//, "products/");
+      const extension = storagePath.split(".").pop().toLowerCase();
+      const contentType =
+        pending.file.type ||
+        (extension === "jpg" || extension === "jpeg" ? "image/jpeg" : `image/${extension}`);
+      const { error } = await supabaseClient.storage.from("product-images").upload(storagePath, pending.file, {
+        cacheControl: "3600",
+        contentType,
+        upsert: true
+      });
+      if (error) throw error;
+
+      const { data } = supabaseClient.storage.from("product-images").getPublicUrl(storagePath);
+      imageMap.set(path, data.publicUrl);
+      state.pendingImageUploads.delete(path);
+    }
+
+    return {
+      ...product,
+      imagen: imageMap.get(product.imagen) || product.imagen,
+      imagenes: product.imagenes.map((path) => imageMap.get(path) || path)
+    };
+  }
+
   async function fileToBase64(file) {
     const dataUrl = await readFileAsDataUrl(file);
     const separator = dataUrl.indexOf(",");
@@ -1136,14 +1287,28 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
   }
 
   function bindEvents() {
-    el.authForm.addEventListener("submit", (e) => {
+    el.authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (el.authPassword.value.trim() === ACCESS_PIN) {
-        el.authError.hidden = true;
-        unlockPanel();
-      } else {
-        el.authError.hidden = false;
-        el.authPassword.select();
+      if (!supabaseClient) {
+        showAuthError("No se pudo conectar con Supabase. Recarga la página o avisa al administrador del sitio.");
+        return;
+      }
+
+      const submitButton = el.authForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      el.authError.hidden = true;
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email: el.authEmail.value.trim(),
+          password: el.authPassword.value
+        });
+        if (error) throw error;
+        await verifyAdminAndLoad(data.user);
+      } catch (error) {
+        await supabaseClient.auth.signOut();
+        showAuthError(error.message || "No se pudo iniciar sesión.");
+      } finally {
+        submitButton.disabled = false;
       }
     });
 
@@ -1336,19 +1501,26 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
+        let parsed;
         try {
-          const parsed = JSON.parse(String(reader.result));
+          parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed)) throw new Error("Formato inválido");
-          state.products = parsed;
-          prunePendingImageUploads();
-          saveDraft();
-          renderStats();
-          renderProductList();
-          showToast(`Importadas ${parsed.length} prendas`);
         } catch {
           showToast("El archivo JSON no es válido");
+          return;
         }
+
+        state.products = parsed;
+        prunePendingImageUploads();
+        renderStats();
+        renderProductList();
+        await saveDraft();
+        if (el.catalogStatus.classList.contains("error")) {
+          showToast("No se pudo guardar el respaldo importado en Supabase.");
+          return;
+        }
+        showToast(`Importadas ${parsed.length} prendas`);
       };
       reader.readAsText(file);
       e.target.value = "";
@@ -1367,7 +1539,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         el.pImagen.value = path;
         state.previewDataUrl = previewDataUrl;
         renderLivePreview();
-        showToast("Foto lista. Guarda la prenda y publícala desde la pestaña GitHub.");
+        showToast("Foto lista. Guarda la prenda para subirla a Supabase.");
       } catch (err) {
         showToast(err.message);
       } finally {
@@ -1402,7 +1574,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       if (errors.length) {
         showToast(paths.length ? `Se añadieron ${paths.length} foto(s). ${errors[0]}` : errors[0]);
       } else if (paths.length) {
-        showToast(`${paths.length} foto(s) lista(s). Guarda la prenda y publícala desde GitHub.`);
+        showToast(`${paths.length} foto(s) lista(s). Guarda la prenda para subirlas a Supabase.`);
       }
     });
 
@@ -1574,12 +1746,11 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     });
   }
 
-  checkInitialAuth();
   fillConfigForm();
-  loadGhSettings();
   resetForm();
   renderStats();
   renderProductList();
   renderAnalyticsDashboard();
   bindEvents();
+  checkInitialAuth();
 })();

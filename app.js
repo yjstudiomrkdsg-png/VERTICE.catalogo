@@ -1,6 +1,6 @@
 /**
  * VÉRTICE — Lógica del catálogo, carrito, tasa BCV en vivo y pedidos por WhatsApp.
- * 100% estático: listo para GitHub Pages y pruebas locales.
+ * Catálogo estático con productos sincronizados desde Supabase.
  */
 (function () {
   "use strict";
@@ -28,8 +28,13 @@
     window.TIENDA_CONFIG || {}
   );
 
-  const allProducts = Array.isArray(window.PRODUCTOS) ? window.PRODUCTOS : [];
-  const products = allProducts.filter((p) => !p.oculto);
+  let allProducts = Array.isArray(window.PRODUCTOS) ? window.PRODUCTOS : [];
+  let products = allProducts.filter((p) => !p.oculto);
+  const supabaseConfig = window.SUPABASE_CONFIG || {};
+  const supabaseClient =
+    window.supabase && supabaseConfig.url && supabaseConfig.publishableKey
+      ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
+      : null;
   const STORAGE_KEY = "vertice_carrito_v1";
   const BCV_CACHE_KEY = "vertice_bcv_cache_v1";
   const ANALYTICS_KEY = "vertice_analytics_v1";
@@ -1364,6 +1369,17 @@
     targets.forEach((node) => observer.observe(node));
   }
 
+  async function refreshSupabaseProducts() {
+    const { data, error } = await supabaseClient.rpc("get_catalog_feed");
+    if (error) throw error;
+    if (!data || data.initialized !== true || !Array.isArray(data.products)) return;
+
+    allProducts = data.products;
+    products = allProducts.filter((product) => !product.oculto);
+    renderCategories();
+    renderProducts();
+  }
+
   // Inicializar
   applyConfig();
   renderCategories();
@@ -1376,5 +1392,12 @@
   // Sincronizar tasa oficial BCV del día en segundo plano
   if (config.mostrarBs && config.usarTasaBcvAutomatica !== false) {
     fetchLiveBcvRate(false);
+  }
+
+  if (supabaseClient) {
+    refreshSupabaseProducts().catch((error) => {
+      console.error("No se pudo cargar el catálogo desde Supabase.", error);
+      showToast("No se pudo actualizar el catálogo en la nube; se muestran los productos guardados.");
+    });
   }
 })();

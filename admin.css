@@ -82,6 +82,15 @@
   max-width: 720px;
 }
 
+.admin-banner .catalog-status {
+  margin-top: 8px;
+  color: #E7E9F0;
+}
+
+.admin-banner .catalog-status.error {
+  color: #FCA5A5;
+}
+
 .admin-banner code {
   background: rgba(255, 255, 255, 0.14);
   padding: 1px 6px;
