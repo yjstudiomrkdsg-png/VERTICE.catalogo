@@ -52,6 +52,8 @@ El workflow escucha la rama `main`. Si la rama principal del repositorio tiene o
 
 El catálogo público lee los productos visibles de Supabase. Desde `admin.html`, el dueño inicia sesión y puede agregar, editar, ocultar o eliminar productos. Las fotos seleccionadas desde un teléfono o computadora se suben al bucket público `product-images`, y cada cambio se guarda automáticamente en la base de datos; no hace falta un token de GitHub.
 
+En la portada, las dos primeras tarjetas destacan los productos con más visitas agregadas (una por visitante y prenda al día); mientras se recopilan visitas, muestran los productos marcados como **Top Ventas**. La tercera tarjeta muestra el modelo más reciente según el orden del catálogo.
+
 Para habilitar el acceso del dueño:
 
 1. En Supabase, abre **Authentication → Users** y crea/invita al dueño con su correo.

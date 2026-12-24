@@ -643,7 +643,7 @@ button, input, select, textarea {
   color: #9DA2B2;
 }
 
-/* Showcase de estilos VÉRTICE */
+/* Showcase de productos VÉRTICE */
 .hero-showcase {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -676,6 +676,48 @@ button, input, select, textarea {
   align-items: center;
   justify-content: space-between;
   padding: clamp(10px, 1.5vw, 18px);
+}
+
+.showcase-product {
+  position: relative;
+  padding: 0;
+  background: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.showcase-product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.showcase-product .showcase-label {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(11, 11, 13, 0.76);
+  color: #FFFFFF;
+  max-width: calc(100% - 10px);
+  overflow: hidden;
+  font-size: clamp(0.37rem, 0.65vw, 0.58rem);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-product .showcase-note {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 28px 10px 12px;
+  background: linear-gradient(transparent, rgba(11, 11, 13, 0.88));
+  color: #FFFFFF;
+  font-size: clamp(0.56rem, 0.85vw, 0.74rem);
+  line-height: 1.3;
 }
 
 .showcase-art svg {

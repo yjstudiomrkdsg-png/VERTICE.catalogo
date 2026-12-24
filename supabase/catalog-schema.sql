@@ -12,6 +12,13 @@ create table if not exists public.catalog_admins (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.catalog_product_views (
+  visitor_id uuid not null,
+  product_id text not null references public.catalog_products (id) on delete cascade,
+  viewed_on date not null default current_date,
+  primary key (visitor_id, product_id, viewed_on)
+);
+
 create or replace function public.is_catalog_admin()
 returns boolean
 language sql
@@ -42,20 +49,63 @@ as $function$
         where coalesce((product ->> 'oculto')::boolean, false) = false
       ),
       '[]'::jsonb
+    ),
+    'viewCounts', coalesce(
+      (
+        select jsonb_object_agg(view_totals.product_id, view_totals.views)
+        from (
+          select views.product_id, count(*) as views
+          from public.catalog_product_views as views
+          join public.catalog_products as listed on listed.id = views.product_id
+          where coalesce((listed.product ->> 'oculto')::boolean, false) = false
+          group by views.product_id
+        ) as view_totals
+      ),
+      '{}'::jsonb
     )
   );
 $function$;
 
+create or replace function public.record_catalog_product_view(p_product_id text, p_visitor_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if p_product_id is null or p_visitor_id is null then
+    return;
+  end if;
+
+  if not exists (
+    select 1
+    from public.catalog_products
+    where id = p_product_id
+      and coalesce((product ->> 'oculto')::boolean, false) = false
+  ) then
+    return;
+  end if;
+
+  insert into public.catalog_product_views (visitor_id, product_id)
+  values (p_visitor_id, p_product_id)
+  on conflict (visitor_id, product_id, viewed_on) do nothing;
+end;
+$function$;
+
 alter table public.catalog_products enable row level security;
 alter table public.catalog_admins enable row level security;
+alter table public.catalog_product_views enable row level security;
 
 grant select on public.catalog_products to anon, authenticated;
 grant insert, update, delete on public.catalog_products to authenticated;
 grant select on public.catalog_admins to authenticated;
+revoke all on public.catalog_product_views from anon, authenticated;
 revoke all on function public.is_catalog_admin() from public;
 revoke all on function public.get_catalog_feed() from public;
+revoke all on function public.record_catalog_product_view(text, uuid) from public;
 grant execute on function public.is_catalog_admin() to authenticated;
 grant execute on function public.get_catalog_feed() to anon, authenticated;
+grant execute on function public.record_catalog_product_view(text, uuid) to anon, authenticated;
 
 drop policy if exists "catalog_products_public_read" on public.catalog_products;
 create policy "catalog_products_public_read"

@@ -39,6 +39,8 @@
   const BCV_CACHE_KEY = "vertice_bcv_cache_v1";
   const ANALYTICS_KEY = "vertice_analytics_v1";
   const ORDERS_KEY = "vertice_orders_v1";
+  const VIEWER_ID_KEY = "vertice_viewer_id_v1";
+  let productViewCounts = {};
 
   const PLACEHOLDER_SVG =
     "data:image/svg+xml;charset=UTF-8," +
@@ -461,6 +463,52 @@
         </button>`
       )
       .join("");
+  }
+
+  function renderHeroShowcase() {
+    const visibleProducts = allProducts.filter((product) => !product.oculto);
+    const ranked = visibleProducts
+      .map((product, index) => ({
+        product,
+        views: Number(productViewCounts[product.id]) || 0,
+        index
+      }))
+      .sort((a, b) => b.views - a.views || a.index - b.index);
+    const visited = ranked.filter((item) => item.views > 0).slice(0, 2);
+    const fallbackPopular = visibleProducts.filter(
+      (product) => product.destacado || product.etiqueta === "Top Ventas"
+    );
+    const popular = [...visited.map((item) => item.product), ...fallbackPopular, ...visibleProducts]
+      .filter((product, index, list) => list.findIndex((item) => item.id === product.id) === index)
+      .slice(0, 2);
+    const popularIds = new Set(popular.map((product) => product.id));
+    const newest = visibleProducts.find((product) => !popularIds.has(product.id)) || visibleProducts[0];
+    const slots = [
+      { element: document.querySelector('[data-showcase-slot="popular-one"]'), product: popular[0] },
+      { element: document.querySelector('[data-showcase-slot="popular-two"]'), product: popular[1] },
+      { element: document.querySelector('[data-showcase-slot="newest"]'), product: newest }
+    ];
+
+    slots.forEach(({ element, product }, index) => {
+      if (!element) return;
+      element.hidden = !product;
+      if (!product) return;
+
+      const image = element.querySelector(".showcase-product-image");
+      const label = element.querySelector("[data-showcase-label]");
+      const name = element.querySelector("[data-showcase-name]");
+      const isRecentlyViewed = visited.some((item) => item.product.id === product.id);
+
+      image.src = product.imagen || PLACEHOLDER_SVG;
+      image.alt = product.nombre || "Prenda VÉRTICE";
+      image.addEventListener("error", () => (image.src = PLACEHOLDER_SVG), { once: true });
+      label.textContent =
+        index === 2
+          ? "03 · RECIENTE"
+          : `${String(index + 1).padStart(2, "0")} · ${isRecentlyViewed ? "MÁS VISTA" : "TOP VENTAS"}`;
+      name.textContent = product.nombre || "VÉRTICE";
+      element.setAttribute("aria-label", `${label.textContent}: ${product.nombre || "Prenda VÉRTICE"}`);
+    });
   }
 
   function getFilteredProducts() {
@@ -1076,6 +1124,41 @@
     syncVisitRecord();
   }
 
+  function createVisitorId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+      const random = Math.floor(Math.random() * 16);
+      return (char === "x" ? random : (random & 0x3) | 0x8).toString(16);
+    });
+  }
+
+  function getVisitorId() {
+    try {
+      const saved = localStorage.getItem(VIEWER_ID_KEY);
+      if (saved && /^[0-9a-f-]{36}$/i.test(saved)) return saved;
+      const id = createVisitorId();
+      localStorage.setItem(VIEWER_ID_KEY, id);
+      return id;
+    } catch {
+      return createVisitorId();
+    }
+  }
+
+  async function recordGlobalProductView(productId) {
+    const { error } = await supabaseClient.rpc("record_catalog_product_view", {
+      p_product_id: String(productId),
+      p_visitor_id: getVisitorId()
+    });
+    if (error) throw error;
+
+    const { data, error: feedError } = await supabaseClient.rpc("get_catalog_feed");
+    if (feedError) throw feedError;
+    productViewCounts = data && data.viewCounts ? data.viewCounts : {};
+    renderHeroShowcase();
+  }
+
   function trackProductView(product) {
     if (!product) return;
     const store = getAnalyticsStore();
@@ -1084,6 +1167,11 @@
     if (!visitSession.viewed.includes(label)) visitSession.viewed.push(label);
     saveJsonStorage(ANALYTICS_KEY, store);
     syncVisitRecord();
+    if (supabaseClient) {
+      recordGlobalProductView(product.id).catch((error) => {
+        console.error("No se pudo registrar la visita del producto.", error);
+      });
+    }
   }
 
   function trackCartAdd(product) {
@@ -1376,12 +1464,15 @@
 
     allProducts = data.products;
     products = allProducts.filter((product) => !product.oculto);
+    productViewCounts = data.viewCounts || {};
+    renderHeroShowcase();
     renderCategories();
     renderProducts();
   }
 
   // Inicializar
   applyConfig();
+  renderHeroShowcase();
   renderCategories();
   renderProducts();
   updateCartBadge(false);
