@@ -12,6 +12,13 @@
   const GH_SETTINGS_KEY = "vertice_github_settings_v1";
   const ANALYTICS_KEY = "vertice_analytics_v1";
   const ORDERS_KEY = "vertice_orders_v1";
+  const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
+  const MAX_PENDING_IMAGE_SIZE = 32 * 1024 * 1024;
+  const IMAGE_EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
 
   const PLACEHOLDER_SVG =
     "data:image/svg+xml;charset=UTF-8," +
@@ -35,6 +42,8 @@
     filter: "",
     statusFilter: "all",
     previewDataUrl: "",
+    pendingImageUploads: new Map(),
+    isPublishingProducts: false,
     calYear: now.getFullYear(),
     calMonth: now.getMonth(),
     selectedOrderDate: ""
@@ -73,6 +82,7 @@
     pImagen: document.getElementById("pImagen"),
     pImagenFile: document.getElementById("pImagenFile"),
     pImagenesExtra: document.getElementById("pImagenesExtra"),
+    pImagenesFiles: document.getElementById("pImagenesFiles"),
     pDesc: document.getElementById("pDesc"),
     sizeCheckGrid: document.getElementById("sizeCheckGrid"),
     customSizeInput: document.getElementById("customSizeInput"),
@@ -448,10 +458,12 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
         const available = p.disponible !== false;
         const hidden = Boolean(p.oculto);
         const sizes = Array.isArray(p.tallas) && p.tallas.length ? p.tallas.join(", ") : "Sin tallas";
+        const pendingImage = state.pendingImageUploads.get(p.imagen);
+        const imageSrc = pendingImage ? pendingImage.previewDataUrl : p.imagen;
         return `
           <div class="admin-row ${hidden ? "is-hidden-item" : ""}">
             <div class="admin-row-img">
-              <img src="${escapeHtml(p.imagen || PLACEHOLDER_SVG)}" alt="${escapeHtml(p.nombre)}" />
+              <img src="${escapeHtml(imageSrc || PLACEHOLDER_SVG)}" alt="${escapeHtml(p.nombre)}" />
             </div>
             <div class="admin-row-content">
               <div class="admin-row-info">
@@ -487,6 +499,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     state.editingId = null;
     state.previewDataUrl = "";
     el.productForm.reset();
+    prunePendingImageUploads();
     el.pDisponible.checked = true;
     el.pDestacado.checked = false;
     el.pOculto.checked = false;
@@ -498,6 +511,26 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     renderSizeChips();
     renderColorChips();
     renderLivePreview();
+  }
+
+  function getReferencedProductImages() {
+    const paths = new Set();
+    state.products.forEach((product) => {
+      if (product.imagen) paths.add(product.imagen);
+      if (Array.isArray(product.imagenes)) {
+        product.imagenes.forEach((path) => {
+          if (path) paths.add(path);
+        });
+      }
+    });
+    return paths;
+  }
+
+  function prunePendingImageUploads() {
+    const referencedImages = getReferencedProductImages();
+    for (const path of state.pendingImageUploads.keys()) {
+      if (!referencedImages.has(path)) state.pendingImageUploads.delete(path);
+    }
   }
 
   function loadProductIntoForm(product) {
@@ -908,60 +941,197 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     return btoa(bin);
   }
 
-  async function publishFileToGitHub(path, contentText) {
+  function getGitHubPublishSettings() {
     const repo = el.ghRepo.value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "");
     const branch = el.ghBranch.value.trim() || "main";
     const token = el.ghToken.value.trim();
-
-    if (!repo || !repo.includes("/") || !token) {
-      el.ghStatus.textContent = "Completa Usuario/Repositorio y tu GitHub Token.";
-      el.ghStatus.className = "gh-status error";
-      el.ghStatus.hidden = false;
-      return;
+    if (!repo || !/^[^/]+\/[^/]+$/.test(repo) || !token) {
+      throw new Error("Completa Usuario/Repositorio y tu GitHub Token.");
     }
+    return { repo, branch, token };
+  }
 
-    saveGhSettings();
-    el.ghStatus.textContent = `Publicando ${path} en ${repo}...`;
-    el.ghStatus.className = "gh-status";
-    el.ghStatus.hidden = false;
+  async function getGitHubError(response) {
+    const data = await response.json().catch(() => ({}));
+    return new Error(data.message || `Error HTTP ${response.status}`);
+  }
 
-    const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
+  async function writeFileToGitHub(path, contentBase64, message, settings) {
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const apiUrl = `https://api.github.com/repos/${settings.repo}/contents/${encodedPath}`;
     const headers = {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${settings.token}`,
       Accept: "application/vnd.github+json",
       "Content-Type": "application/json"
     };
 
+    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(settings.branch)}`, { headers });
+    let sha;
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    } else if (getRes.status !== 404) {
+      throw await getGitHubError(getRes);
+    }
+
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        message,
+        content: contentBase64,
+        branch: settings.branch,
+        sha
+      })
+    });
+    if (!putRes.ok) throw await getGitHubError(putRes);
+  }
+
+  function setGitHubStatus(message, isError) {
+    el.ghStatus.textContent = message;
+    el.ghStatus.className = isError ? "gh-status error" : "gh-status";
+    el.ghStatus.hidden = false;
+  }
+
+  async function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener(
+        "load",
+        () => {
+          if (typeof reader.result !== "string") {
+            reject(new Error("No se pudo leer el archivo seleccionado."));
+            return;
+          }
+          resolve(reader.result);
+        },
+        { once: true }
+      );
+      reader.addEventListener(
+        "error",
+        () => reject(new Error("No se pudo leer el archivo seleccionado.")),
+        { once: true }
+      );
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function validateImageFile(file) {
+    const extension = file.name.split(".").pop().toLowerCase();
+    const mimeExtension = IMAGE_EXTENSIONS[file.type];
+    const allowedExtension = ["jpg", "jpeg", "png", "webp"].includes(extension);
+    const allowedMime = !file.type || Boolean(mimeExtension);
+    if (!allowedExtension || !allowedMime) {
+      throw new Error("Usa una imagen JPG, PNG o WebP.");
+    }
+    if (file.size <= 0 || file.size > MAX_IMAGE_SIZE) {
+      throw new Error("Cada imagen debe pesar menos de 8 MB.");
+    }
+    const pendingSize = [...state.pendingImageUploads.values()].reduce(
+      (total, pending) => total + pending.file.size,
+      0
+    );
+    if (pendingSize + file.size > MAX_PENDING_IMAGE_SIZE) {
+      throw new Error("Publica las fotos pendientes antes de agregar más; el límite es 32 MB.");
+    }
+    return mimeExtension || (extension === "jpeg" ? "jpg" : extension);
+  }
+
+  function createImagePath(file, extension) {
+    const baseName = file.name
+      .replace(/\.[^.]+$/, "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "prenda";
+    const uniqueSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    return `img/${baseName}-${uniqueSuffix}.${extension}`;
+  }
+
+  async function fileToBase64(file) {
+    const dataUrl = await readFileAsDataUrl(file);
+    const separator = dataUrl.indexOf(",");
+    if (separator === -1) throw new Error("No se pudo convertir la foto para subirla.");
+    return dataUrl.slice(separator + 1);
+  }
+
+  async function publishFileToGitHub(path, contentText) {
     try {
-      let sha = undefined;
-      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-      if (getRes.ok) {
-        const existing = await getRes.json();
-        sha = existing.sha;
-      }
-
-      const putRes = await fetch(apiUrl, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
-          message: `Actualizar ${path} desde Panel VÉRTICE`,
-          content: toBase64Utf8(contentText),
-          branch,
-          sha
-        })
-      });
-
-      if (!putRes.ok) {
-        const errData = await putRes.json().catch(() => ({}));
-        throw new Error(errData.message || `Error HTTP ${putRes.status}`);
-      }
-
-      el.ghStatus.textContent = `¡${path} publicado en GitHub! Tu página se actualizará en ~1 minuto.`;
-      el.ghStatus.className = "gh-status";
+      const settings = getGitHubPublishSettings();
+      saveGhSettings();
+      setGitHubStatus(`Publicando ${path} en ${settings.repo}...`, false);
+      await writeFileToGitHub(
+        path,
+        toBase64Utf8(contentText),
+        `Actualizar ${path} desde Panel VÉRTICE`,
+        settings
+      );
+      setGitHubStatus(`¡${path} publicado en GitHub! Pages se actualizará cuando termine el workflow.`, false);
       showToast(`${path} publicado en GitHub`);
     } catch (err) {
-      el.ghStatus.textContent = `No se pudo publicar ${path}: ${err.message}`;
-      el.ghStatus.className = "gh-status error";
+      setGitHubStatus(`No se pudo publicar ${path}: ${err.message}`, true);
+    }
+  }
+
+  async function publishProductsToGitHub() {
+    if (state.isPublishingProducts) return;
+    let settings;
+    try {
+      settings = getGitHubPublishSettings();
+    } catch (err) {
+      setGitHubStatus(err.message, true);
+      return;
+    }
+
+    const referencedImages = getReferencedProductImages();
+    const pendingImages = [...state.pendingImageUploads.entries()];
+    if (pendingImages.some(([path]) => !referencedImages.has(path))) {
+      setGitHubStatus("Guarda primero la prenda que usa las fotos seleccionadas.", true);
+      return;
+    }
+
+    state.isPublishingProducts = true;
+    el.publishProductsGhBtn.disabled = true;
+    let uploadedImages = 0;
+    let productsPublished = false;
+    saveGhSettings();
+    try {
+      for (const [path, pending] of pendingImages) {
+        setGitHubStatus(`Subiendo foto ${uploadedImages + 1} de ${pendingImages.length} a ${settings.repo}...`, false);
+        await writeFileToGitHub(
+          path,
+          await fileToBase64(pending.file),
+          `Agregar imagen ${path.split("/").pop()} desde Panel VÉRTICE`,
+          settings
+        );
+        state.pendingImageUploads.delete(path);
+        uploadedImages += 1;
+      }
+
+      setGitHubStatus("Publicando productos.js...", false);
+      await writeFileToGitHub(
+        "productos.js",
+        toBase64Utf8(buildProductsJs()),
+        "Actualizar productos.js desde Panel VÉRTICE",
+        settings
+      );
+      productsPublished = true;
+      renderProductList();
+      setGitHubStatus(
+        `¡Catálogo publicado! ${uploadedImages} foto(s) nueva(s) y productos.js enviados a GitHub. Pages se actualizará cuando termine el workflow.`,
+        false
+      );
+      showToast("Catálogo y fotos publicados en GitHub");
+    } catch (err) {
+      const partialUpload = uploadedImages
+        ? ` Se subieron ${uploadedImages} foto(s), pero ${productsPublished ? "no se completó todo el proceso" : "productos.js aún no se publicó"}.`
+        : "";
+      setGitHubStatus(`No se pudo completar la publicación: ${err.message}.${partialUpload}`, true);
+      renderProductList();
+    } finally {
+      state.isPublishingProducts = false;
+      el.publishProductsGhBtn.disabled = false;
     }
   }
 
@@ -1171,6 +1341,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed)) throw new Error("Formato inválido");
           state.products = parsed;
+          prunePendingImageUploads();
           saveDraft();
           renderStats();
           renderProductList();
@@ -1183,21 +1354,56 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       e.target.value = "";
     });
 
-    // Imagen local para previsualizar + autollenar ruta
-    el.pImagenFile.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
+    // Fotos elegidas se guardan en memoria hasta publicar la prenda.
+    el.pImagenFile.addEventListener("change", async (e) => {
+      const input = e.currentTarget;
+      const file = input.files?.[0];
       if (!file) return;
-      const cleanName = file.name.toLowerCase().replace(/\s+/g, "-");
-      if (!el.pImagen.value.trim()) {
-        el.pImagen.value = `img/${cleanName}`;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.previewDataUrl = String(reader.result || "");
+      try {
+        const extension = validateImageFile(file);
+        const previewDataUrl = await readFileAsDataUrl(file);
+        const path = createImagePath(file, extension);
+        state.pendingImageUploads.set(path, { file, previewDataUrl });
+        el.pImagen.value = path;
+        state.previewDataUrl = previewDataUrl;
         renderLivePreview();
-      };
-      reader.readAsDataURL(file);
-      showToast(`Previsualizando ${file.name} (recuerda subirla a img/)`);
+        showToast("Foto lista. Guarda la prenda y publícala desde la pestaña GitHub.");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        input.value = "";
+      }
+    });
+
+    el.pImagenesFiles.addEventListener("change", (e) => {
+      const input = e.currentTarget;
+      const files = [...(input.files || [])];
+      const paths = [];
+      const errors = [];
+      files.forEach((file) => {
+        try {
+          const extension = validateImageFile(file);
+          const path = createImagePath(file, extension);
+          state.pendingImageUploads.set(path, { file, previewDataUrl: "" });
+          paths.push(path);
+        } catch (err) {
+          errors.push(err.message);
+        }
+      });
+
+      if (paths.length) {
+        const existingPaths = el.pImagenesExtra.value
+          .split(/\r?\n/)
+          .map((path) => path.trim())
+          .filter(Boolean);
+        el.pImagenesExtra.value = [...existingPaths, ...paths].join("\n");
+      }
+      input.value = "";
+      if (errors.length) {
+        showToast(paths.length ? `Se añadieron ${paths.length} foto(s). ${errors[0]}` : errors[0]);
+      } else if (paths.length) {
+        showToast(`${paths.length} foto(s) lista(s). Guarda la prenda y publícala desde GitHub.`);
+      }
     });
 
     el.pImagen.addEventListener("input", () => {
@@ -1307,6 +1513,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       } else if (action === "delete") {
         if (confirm(`¿Eliminar definitivamente "${state.products[idx].nombre}"?`)) {
           state.products.splice(idx, 1);
+          prunePendingImageUploads();
           if (state.editingId === id) resetForm();
           saveDraft();
           renderStats();
@@ -1337,6 +1544,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
       if (confirm("¿Descartar los cambios locales del panel y recargar productos.js actual?")) {
         localStorage.removeItem(DRAFT_KEY);
         state.products = Array.isArray(window.PRODUCTOS) ? JSON.parse(JSON.stringify(window.PRODUCTOS)) : [];
+        prunePendingImageUploads();
         resetForm();
         renderStats();
         renderProductList();
@@ -1360,9 +1568,7 @@ window.TIENDA_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
     });
 
     // Publicación directa GitHub
-    el.publishProductsGhBtn.addEventListener("click", () => {
-      publishFileToGitHub("productos.js", buildProductsJs());
-    });
+    el.publishProductsGhBtn.addEventListener("click", publishProductsToGitHub);
     el.publishConfigGhBtn.addEventListener("click", () => {
       publishFileToGitHub("config.js", buildConfigJs());
     });

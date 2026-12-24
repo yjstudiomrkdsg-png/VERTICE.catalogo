@@ -45,6 +45,12 @@ Para habilitarlo en GitHub:
 
 El workflow escucha la rama `main`. Si la rama principal del repositorio tiene otro nombre, actualiza `branches` en `.github/workflows/pages.yml` para que coincida antes de desplegar.
 
+## Administrar el catálogo
+
+Desde `admin.html`, el dueño puede crear o editar prendas y elegir fotos desde un teléfono o computadora. Al pulsar **Publicar prendas + fotos a GitHub**, el panel sube las imágenes seleccionadas a `img/` y publica `productos.js`; GitHub Actions vuelve a desplegar el catálogo.
+
+Para publicar directamente, el usuario necesita permiso de escritura en el repositorio y un token fino de GitHub limitado a ese repositorio con permiso **Contents: Read and write**. Si el repositorio está en otra cuenta, invítalo como colaborador. No guardes el token en un dispositivo compartido; también puedes descargar los archivos y subirlos manualmente.
+
 ## Notas rápidas
 
 - **Precios:** las 12 franelas tienen `$15.00` como referencia; cámbialos cuando quieras desde `admin.html` o en `productos.js`.
